@@ -1,0 +1,107 @@
+export type Locale = "ar" | "en";
+
+export type CategoryId =
+  | "tote"
+  | "crossbody"
+  | "shoulder"
+  | "clutch"
+  | "mini"
+  | "wallet"
+  | "charms";
+
+export interface ProductColor {
+  name_ar: string;
+  name_en: string;
+  hex: string;
+}
+
+export interface Product {
+  id: string;
+  name_ar: string;
+  name_en: string;
+  description_ar: string;
+  description_en: string;
+  price: number;
+  sale_price: number | null;
+  category: CategoryId;
+  colors: ProductColor[];
+  images: string[];
+  is_out_of_stock: boolean;
+  is_featured: boolean;
+  is_new: boolean;
+  dimensions: string;
+  material: string;
+  created_at: string;
+  updated_at?: string;
+}
+
+export interface StoreSettings {
+  instagram_url: string;
+  whatsapp_number: string;
+  phone_number: string;
+  email: string;
+  instapay_handle: string;
+  instapay_name: string;
+  instapay_instructions_ar: string;
+  instapay_instructions_en: string;
+  shipping_fee: number;
+  free_shipping_threshold: number | null;
+  hero_image_url: string;
+  hero_title_ar: string;
+  hero_title_en: string;
+  hero_subtitle_ar: string;
+  hero_subtitle_en: string;
+  about_ar: string;
+  about_en: string;
+}
+
+export type PaymentMethod = "cod" | "instapay";
+
+export type OrderStatus =
+  | "new"
+  | "confirmed"
+  | "shipped"
+  | "delivered"
+  | "cancelled";
+
+export interface OrderItem {
+  productId: string;
+  name_ar: string;
+  name_en: string;
+  price: number;
+  quantity: number;
+  color_ar?: string;
+  color_en?: string;
+  color_hex?: string;
+  image?: string;
+}
+
+export interface Order {
+  id: string;
+  order_number: string;
+  customer_name: string;
+  customer_phone: string;
+  governorate: string;
+  address: string;
+  notes: string;
+  payment_method: PaymentMethod;
+  instapay_reference: string;
+  instapay_receipt_url: string;
+  items: OrderItem[];
+  subtotal: number;
+  shipping_fee: number;
+  total: number;
+  status: OrderStatus;
+  created_at: string;
+}
+
+export interface CartItem {
+  key: string; // productId + color hex
+  productId: string;
+  name_ar: string;
+  name_en: string;
+  price: number;
+  quantity: number;
+  color?: ProductColor;
+  image?: string;
+}

@@ -1,0 +1,443 @@
+﻿import crypto from "crypto";
+import fs from "fs";
+import path from "path";
+import { getDb, isBlobConfigured } from "./firebase";
+import { Order, OrderStatus, Product, StoreSettings } from "./types";
+
+const LOCAL_DATA_DIR = path.join(process.cwd(), ".local-data");
+const LOCAL_DB_FILE = path.join(LOCAL_DATA_DIR, "store-db.json");
+const LOCAL_UPLOADS_DIR = path.join(process.cwd(), "public", "uploads");
+
+interface LocalDatabase {
+  products: Product[];
+  orders: Order[];
+  settings: StoreSettings;
+}
+
+export const DEFAULT_EMPTY_SETTINGS: StoreSettings = {
+  instagram_url: "",
+  whatsapp_number: "",
+  phone_number: "",
+  email: "",
+  instapay_handle: "",
+  instapay_name: "",
+  instapay_instructions_ar: "",
+  instapay_instructions_en: "",
+  shipping_fee: 0,
+  free_shipping_threshold: null,
+  hero_image_url: "",
+  hero_title_ar: "",
+  hero_title_en: "",
+  hero_subtitle_ar: "",
+  hero_subtitle_en: "",
+  about_ar: "",
+  about_en: "",
+};
+
+const SEED_DEMO_PRODUCTS: Product[] = [
+  {
+    id: "demo-1",
+    name_ar: "Ø´Ù†Ø·Ø© ØªÙˆØª Ù„ÙˆÙ†Ø§ ÙƒÙ„Ø§Ø³ÙŠÙƒ",
+    name_en: "Luna Classic Tote",
+    description_ar:
+      "Ø´Ù†Ø·Ø© ØªÙˆØª Ø£Ù†ÙŠÙ‚Ø© Ø¨Ù…Ø³Ø§Ø­Ø© Ø¹Ù…Ù„ÙŠØ© ÙˆØ§Ø³Ø¹Ø© ØªÙ†Ø§Ø³Ø¨ Ø§Ù„Ø¬Ø§Ù…Ø¹Ø© ÙˆØ§Ù„Ø¹Ù…Ù„ ÙˆØ§Ù„Ø®Ø±ÙˆØ¬Ø§Øª Ø§Ù„ÙŠÙˆÙ…ÙŠØ©ØŒ Ù…Ø¨Ø·Ù†Ø© Ù…Ù† Ø§Ù„Ø¯Ø§Ø®Ù„ Ø¨Ø¬ÙŠØ¨ Ø³Ø­Ø§Ø¨ Ø¢Ù…Ù†.",
+    description_en:
+      "Structured everyday tote with generous interior space, soft lining, and a secure zippered inner pocket.",
+    price: 1250,
+    sale_price: null,
+    category: "tote",
+    colors: [
+      { name_ar: "Ø£Ø³ÙˆØ¯", name_en: "Black", hex: "#1A1617" },
+      { name_ar: "ÙÙˆØ´ÙŠØ§ Ø´Ø§Ù‡ÙŠ", name_en: "Shahy Pink", hex: "#EC0D68" },
+      { name_ar: "Ø¨ÙŠØ¬", name_en: "Beige", hex: "#D6C0A8" },
+    ],
+    images: [],
+    is_out_of_stock: false,
+    is_featured: true,
+    is_new: true,
+    dimensions: "34 Ã— 26 Ã— 13 cm",
+    material: "Ø¬Ù„Ø¯ Ù†Ø¨Ø§ØªÙŠ ÙØ§Ø®Ø± / Premium Vegan Leather",
+    created_at: new Date(Date.now() - 1000 * 60 * 60 * 2).toISOString(),
+  },
+  {
+    id: "demo-2",
+    name_ar: "Ø´Ù†Ø·Ø© ÙƒØ±ÙˆØ³ Ø±ÙˆØ²ÙŠØªØ§",
+    name_en: "Rosetta Crossbody",
+    description_ar:
+      "ØªØµÙ…ÙŠÙ… Ø£Ù†Ø«ÙˆÙŠ Ù†Ø§Ø¹Ù… Ø¨Ø­Ø²Ø§Ù… Ù‚Ø§Ø¨Ù„ Ù„Ù„ØªØ¹Ø¯ÙŠÙ„ ÙˆØ¥ÙƒØ³Ø³ÙˆØ§Ø± Ù…Ø¹Ø¯Ù†ÙŠ Ø±Ø§Ù‚ÙØŒ Ù…Ø«Ø§Ù„ÙŠØ© Ù„Ø®Ø±ÙˆØ¬Ø§Øª Ø§Ù„Ù…Ø³Ø§Ø¡ ÙˆØ§Ù„Ù†Ù‡Ø§Ø±.",
+    description_en:
+      "Refined crossbody silhouette with an adjustable strap and polished hardware for day-to-evening versatility.",
+    price: 980,
+    sale_price: 850,
+    category: "crossbody",
+    colors: [
+      { name_ar: "ÙˆØ±Ø¯ÙŠ Ù†Ø§Ø¹Ù…", name_en: "Blush", hex: "#F6E2E1" },
+      { name_ar: "Ø¨Ø±Ø¬Ù†Ø¯ÙŠ", name_en: "Burgundy", hex: "#6D1B30" },
+    ],
+    images: [],
+    is_out_of_stock: false,
+    is_featured: true,
+    is_new: true,
+    dimensions: "23 Ã— 16 Ã— 8 cm",
+    material: "Ø¬Ù„Ø¯ Ù†Ø§Ø¹Ù… Ù…Ø¨Ø·Ù† / Soft Grain Leatherette",
+    created_at: new Date(Date.now() - 1000 * 60 * 60 * 5).toISOString(),
+  },
+  {
+    id: "demo-3",
+    name_ar: "Ø´Ù†Ø·Ø© ÙƒØªÙ Ø¨ÙŠÙ„Ø§",
+    name_en: "Bella Shoulder Bag",
+    description_ar:
+      "Ø´Ù†Ø·Ø© ÙƒØªÙ Ø¨ØªØµÙ…ÙŠÙ… Ù…Ù†Ø­Ù†ÙŠ Ø¹ØµØ±ÙŠ ÙŠØ¬Ù…Ø¹ Ø¨ÙŠÙ† Ø§Ù„Ø¨Ø³Ø§Ø·Ø© ÙˆØ§Ù„ÙØ®Ø§Ù…Ø©ØŒ Ø®ÙÙŠÙØ© Ø§Ù„ÙˆØ²Ù† ÙˆÙ…Ø±ÙŠØ­Ø© Ø·ÙˆØ§Ù„ Ø§Ù„ÙŠÙˆÙ….",
+    description_en:
+      "Modern curved shoulder bag balancing minimalism and luxury, featherlight for effortless all-day wear.",
+    price: 1100,
+    sale_price: null,
+    category: "shoulder",
+    colors: [
+      { name_ar: "Ø£Ø¨ÙŠØ¶ ÙƒØ±ÙŠÙ…ÙŠ", name_en: "Cream", hex: "#F4EFE6" },
+      { name_ar: "Ø¨Ù†ÙŠ Ø´ÙˆÙƒÙˆÙ„Ø§ØªØ©", name_en: "Espresso", hex: "#4E342E" },
+    ],
+    images: [],
+    is_out_of_stock: false,
+    is_featured: true,
+    is_new: false,
+    dimensions: "26 Ã— 15 Ã— 7 cm",
+    material: "Ø¬Ù„Ø¯ Ù†Ø¨Ø§ØªÙŠ Ù†Ø§Ø¹Ù… / Smooth Vegan Leather",
+    created_at: new Date(Date.now() - 1000 * 60 * 60 * 12).toISOString(),
+  },
+  {
+    id: "demo-4",
+    name_ar: "Ù…ÙŠÙ†ÙŠ Ø¨Ø§Ø¬ Ø³ÙŠÙ„ÙŠÙ†",
+    name_en: "Celine Mini Bag",
+    description_ar:
+      "Ù…ÙŠÙ†ÙŠ Ø¨Ø§Ø¬ Ø³Ø§Ø­Ø±Ø© Ù„Ù„Ù…Ù†Ø§Ø³Ø¨Ø§Øª ÙˆØ§Ù„Ø³Ù‡Ø±Ø§Øª Ø¨Ø¥ØºÙ„Ø§Ù‚ Ù…ØºÙ†Ø§Ø·ÙŠØ³ÙŠ Ù…Ø­ÙƒÙ… ÙˆØ³Ù„Ø³Ù„Ø© Ø£Ù†ÙŠÙ‚Ø©.",
+    description_en:
+      "Statement mini bag designed for evenings and occasions with magnetic closure and delicate chain strap.",
+    price: 890,
+    sale_price: null,
+    category: "mini",
+    colors: [
+      { name_ar: "ÙÙˆØ´ÙŠØ§ Ø´Ø§Ù‡ÙŠ", name_en: "Shahy Pink", hex: "#EC0D68" },
+      { name_ar: "Ø£Ø³ÙˆØ¯", name_en: "Black", hex: "#1A1617" },
+    ],
+    images: [],
+    is_out_of_stock: true,
+    is_featured: true,
+    is_new: false,
+    dimensions: "18 Ã— 13 Ã— 6 cm",
+    material: "Ø¬Ù„Ø¯ Ø³Ø§ØªØ§Ù† ÙØ§Ø®Ø± / Satin-Finish Leatherette",
+    created_at: new Date(Date.now() - 1000 * 60 * 60 * 24).toISOString(),
+  },
+];
+
+function readLocalDb(): LocalDatabase {
+  try {
+    if (!fs.existsSync(LOCAL_DB_FILE)) {
+      const initial: LocalDatabase = {
+        products: SEED_DEMO_PRODUCTS,
+        orders: [],
+        settings: DEFAULT_EMPTY_SETTINGS,
+      };
+      writeLocalDb(initial);
+      return initial;
+    }
+    const raw = JSON.parse(fs.readFileSync(LOCAL_DB_FILE, "utf-8"));
+    return {
+      products: Array.isArray(raw.products) ? raw.products : SEED_DEMO_PRODUCTS,
+      orders: Array.isArray(raw.orders) ? raw.orders : [],
+      settings: { ...DEFAULT_EMPTY_SETTINGS, ...(raw.settings || {}) },
+    };
+  } catch {
+    return {
+      products: SEED_DEMO_PRODUCTS,
+      orders: [],
+      settings: DEFAULT_EMPTY_SETTINGS,
+    };
+  }
+}
+
+function writeLocalDb(db: LocalDatabase): void {
+  if (!fs.existsSync(LOCAL_DATA_DIR)) {
+    fs.mkdirSync(LOCAL_DATA_DIR, { recursive: true });
+  }
+  fs.writeFileSync(LOCAL_DB_FILE, JSON.stringify(db, null, 2), "utf-8");
+}
+
+
+// ---------------- HELPERS ----------------
+
+function toProduct(id: string, data: FirebaseFirestore.DocumentData): Product {
+  return {
+    id,
+    name_ar: data.name_ar || "",
+    name_en: data.name_en || "",
+    description_ar: data.description_ar || "",
+    description_en: data.description_en || "",
+    price: Number(data.price || 0),
+    sale_price:
+      data.sale_price !== null && data.sale_price !== undefined
+        ? Number(data.sale_price)
+        : null,
+    category: data.category || "tote",
+    colors: Array.isArray(data.colors) ? data.colors : [],
+    images: Array.isArray(data.images) ? data.images : [],
+    is_out_of_stock: Boolean(data.is_out_of_stock),
+    is_featured: Boolean(data.is_featured),
+    is_new: Boolean(data.is_new),
+    dimensions: data.dimensions || "",
+    material: data.material || "",
+    created_at: data.created_at || new Date().toISOString(),
+    updated_at: data.updated_at,
+  };
+}
+
+function toOrder(id: string, data: FirebaseFirestore.DocumentData): Order {
+  return {
+    id,
+    order_number: data.order_number || "",
+    customer_name: data.customer_name || "",
+    customer_phone: data.customer_phone || "",
+    governorate: data.governorate || "",
+    address: data.address || "",
+    notes: data.notes || "",
+    payment_method: data.payment_method === "instapay" ? "instapay" : "cod",
+    instapay_reference: data.instapay_reference || "",
+    instapay_receipt_url: data.instapay_receipt_url || "",
+    items: Array.isArray(data.items) ? data.items : [],
+    subtotal: Number(data.subtotal || 0),
+    shipping_fee: Number(data.shipping_fee || 0),
+    total: Number(data.total || 0),
+    status: data.status || "new",
+    created_at: data.created_at || new Date().toISOString(),
+  };
+}
+
+function toSettings(data: FirebaseFirestore.DocumentData | undefined): StoreSettings {
+  const merged = { ...DEFAULT_EMPTY_SETTINGS, ...(data || {}) } as StoreSettings;
+  merged.shipping_fee = Number(merged.shipping_fee || 0);
+  merged.free_shipping_threshold =
+    merged.free_shipping_threshold !== null &&
+    merged.free_shipping_threshold !== undefined
+      ? Number(merged.free_shipping_threshold)
+      : null;
+  return merged;
+}
+
+// ---------------- PRODUCTS ----------------
+
+export async function getProducts(): Promise<Product[]> {
+  const db = getDb();
+  if (db) {
+    const snap = await db
+      .collection("products")
+      .orderBy("created_at", "desc")
+      .get();
+    return snap.docs.map((d) => toProduct(d.id, d.data()));
+  }
+  return readLocalDb().products;
+}
+
+export async function getProductById(id: string): Promise<Product | null> {
+  const db = getDb();
+  if (db) {
+    const doc = await db.collection("products").doc(id).get();
+    if (!doc.exists) return null;
+    return toProduct(doc.id, doc.data()!);
+  }
+  return readLocalDb().products.find((p) => p.id === id) || null;
+}
+
+export async function createProduct(
+  input: Omit<Product, "id" | "created_at" | "updated_at">
+): Promise<Product> {
+  const now = new Date().toISOString();
+  const db = getDb();
+  if (db) {
+    const ref = db.collection("products").doc();
+    const data = { ...input, created_at: now, updated_at: now };
+    await ref.set(data);
+    return toProduct(ref.id, data);
+  }
+  const local = readLocalDb();
+  const created: Product = {
+    ...input,
+    id: crypto.randomUUID(),
+    created_at: now,
+    updated_at: now,
+  };
+  local.products.unshift(created);
+  writeLocalDb(local);
+  return created;
+}
+
+export async function updateProduct(
+  id: string,
+  updates: Partial<Omit<Product, "id" | "created_at">>
+): Promise<Product | null> {
+  const db = getDb();
+  if (db) {
+    const ref = db.collection("products").doc(id);
+    const existing = await ref.get();
+    if (!existing.exists) return null;
+    await ref.update({ ...updates, updated_at: new Date().toISOString() });
+    const fresh = await ref.get();
+    return toProduct(fresh.id, fresh.data()!);
+  }
+  const local = readLocalDb();
+  const idx = local.products.findIndex((p) => p.id === id);
+  if (idx === -1) return null;
+  local.products[idx] = {
+    ...local.products[idx],
+    ...updates,
+    updated_at: new Date().toISOString(),
+  };
+  writeLocalDb(local);
+  return local.products[idx];
+}
+
+export async function deleteProduct(id: string): Promise<boolean> {
+  const db = getDb();
+  if (db) {
+    const ref = db.collection("products").doc(id);
+    const existing = await ref.get();
+    if (!existing.exists) return false;
+    await ref.delete();
+    return true;
+  }
+  const local = readLocalDb();
+  const before = local.products.length;
+  local.products = local.products.filter((p) => p.id !== id);
+  writeLocalDb(local);
+  return local.products.length < before;
+}
+
+// ---------------- SETTINGS ----------------
+
+export async function getStoreSettings(): Promise<StoreSettings> {
+  const db = getDb();
+  if (db) {
+    const doc = await db.collection("settings").doc("store").get();
+    return toSettings(doc.exists ? doc.data() : undefined);
+  }
+  return readLocalDb().settings;
+}
+
+export async function updateStoreSettings(
+  updates: Partial<StoreSettings>
+): Promise<StoreSettings> {
+  const db = getDb();
+  if (db) {
+    const ref = db.collection("settings").doc("store");
+    await ref.set(
+      { ...updates, updated_at: new Date().toISOString() },
+      { merge: true }
+    );
+    const fresh = await ref.get();
+    return toSettings(fresh.data());
+  }
+  const local = readLocalDb();
+  local.settings = { ...local.settings, ...updates };
+  writeLocalDb(local);
+  return local.settings;
+}
+
+// ---------------- ORDERS ----------------
+
+export async function getOrders(): Promise<Order[]> {
+  const db = getDb();
+  if (db) {
+    const snap = await db
+      .collection("orders")
+      .orderBy("created_at", "desc")
+      .get();
+    return snap.docs.map((d) => toOrder(d.id, d.data()));
+  }
+  return readLocalDb().orders;
+}
+
+export async function createOrder(
+  input: Omit<Order, "id" | "order_number" | "status" | "created_at">
+): Promise<Order> {
+  const shortCode = crypto.randomBytes(2).toString("hex").toUpperCase();
+  const datePart = new Date().toISOString().slice(2, 10).replace(/-/g, "");
+  const order_number = `SHY-${datePart}-${shortCode}`;
+  const created_at = new Date().toISOString();
+
+  const db = getDb();
+  if (db) {
+    const ref = db.collection("orders").doc();
+    const data = { ...input, order_number, status: "new", created_at };
+    await ref.set(data);
+    return toOrder(ref.id, data);
+  }
+
+  const local = readLocalDb();
+  const created: Order = {
+    ...input,
+    id: crypto.randomUUID(),
+    order_number,
+    status: "new",
+    created_at,
+  };
+  local.orders.unshift(created);
+  writeLocalDb(local);
+  return created;
+}
+
+export async function updateOrderStatus(
+  id: string,
+  status: OrderStatus
+): Promise<Order | null> {
+  const db = getDb();
+  if (db) {
+    const ref = db.collection("orders").doc(id);
+    const existing = await ref.get();
+    if (!existing.exists) return null;
+    await ref.update({ status });
+    const fresh = await ref.get();
+    return toOrder(fresh.id, fresh.data()!);
+  }
+  const local = readLocalDb();
+  const idx = local.orders.findIndex((o) => o.id === id);
+  if (idx === -1) return null;
+  local.orders[idx] = { ...local.orders[idx], status };
+  writeLocalDb(local);
+  return local.orders[idx];
+}
+
+// ---------------- IMAGE UPLOADS (Vercel Blob, local fallback) ----------------
+
+export async function uploadStoreImage(
+  buffer: Buffer,
+  contentType: string,
+  folder: "products" | "hero" | "receipts"
+): Promise<string> {
+  const extMap: Record<string, string> = {
+    "image/jpeg": "jpg",
+    "image/jpg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp",
+    "image/avif": "avif",
+  };
+  const ext = extMap[contentType] || "jpg";
+  const fileName = `${folder}/${Date.now()}-${crypto.randomBytes(6).toString("hex")}.${ext}`;
+
+  if (isBlobConfigured()) {
+    const { put } = await import("@vercel/blob");
+    const blob = await put(fileName, buffer, {
+      access: "public",
+      contentType,
+      addRandomSuffix: false,
+    });
+    return blob.url;
+  }
+
+  // Local fallback saves to public/uploads so images render immediately on localhost
+  const targetDir = path.join(LOCAL_UPLOADS_DIR, folder);
+  if (!fs.existsSync(targetDir)) {
+    fs.mkdirSync(targetDir, { recursive: true });
+  }
+  const localFileName = path.basename(fileName);
+  fs.writeFileSync(path.join(targetDir, localFileName), buffer);
+  return `/uploads/${folder}/${localFileName}`;
+}

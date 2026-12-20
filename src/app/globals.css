@@ -1,0 +1,93 @@
+@import "tailwindcss";
+
+:root {
+  --shahy-blush: #f6e2e1;
+  --shahy-blush-soft: #fbf1f0;
+  --shahy-magenta: #ec0d68;
+  --shahy-magenta-dark: #c90856;
+  --shahy-charcoal: #1a1617;
+  --shahy-muted: #6c6064;
+  --shahy-ivory: #fffdfc;
+  --shahy-border: #edd8d7;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--shahy-ivory);
+    color: var(--shahy-charcoal);
+  }
+
+  body {
+    background-color: var(--shahy-ivory);
+    color: var(--shahy-charcoal);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+/* Brand & Editorial Display Typography */
+.font-serif-display {
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+}
+
+.font-display {
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+html[dir="rtl"] .font-display {
+  font-family: "Alexandria", "Segoe UI", Tahoma, sans-serif;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.font-sans-en {
+  font-family: "DM Sans", system-ui, -apple-system, sans-serif;
+  font-weight: 500;
+}
+
+.font-arabic {
+  font-family: "Alexandria", "Segoe UI", Tahoma, sans-serif;
+}
+
+/* Section eyebrows: refined tracking in English, naturally connected in Arabic */
+.eyebrow {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.22em;
+}
+
+html[dir="rtl"] .eyebrow {
+  font-size: 0.78rem;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* Soft boutique hover elevation */
+.shahy-card-hover {
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.shahy-card-hover:hover {
+  transform: translateY(-4px);
+}
+
+/* Custom sleek scrollbar */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: #fbf1f0;
+}
+::-webkit-scrollbar-thumb {
+  background: #dec3c2;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #ec0d68;
+}
