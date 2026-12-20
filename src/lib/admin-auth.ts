@@ -5,9 +5,16 @@ import { cookies } from "next/headers";
 import { NextRequest } from "next/server";
 import { getDb } from "./firebase";
 
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "Mostafa!2006";
 const SESSION_COOKIE_NAME = "shahy_admin_session";
 const SESSION_TTL_SECONDS = 60 * 60 * 12; // 12 hours
+
+function getAdminPassword(): string {
+  return process.env.ADMIN_PASSWORD || "";
+}
+
+export function isAdminConfigured(): boolean {
+  return getAdminPassword().length > 0;
+}
 
 // Inescapable Rate Limiting Constants
 const MAX_IP_ATTEMPTS = 5;
@@ -32,13 +39,17 @@ const LOCAL_DATA_DIR = path.join(process.cwd(), ".local-data");
 const LOCAL_RL_FILE = path.join(LOCAL_DATA_DIR, "rate-limit.json");
 
 function getSigningSecret(): string {
-  return (
-    process.env.ADMIN_SESSION_SECRET ||
-    crypto
-      .createHash("sha256")
-      .update(`shahy-bags-session:${ADMIN_PASSWORD}`)
-      .digest("hex")
-  );
+  if (process.env.ADMIN_SESSION_SECRET) {
+    return process.env.ADMIN_SESSION_SECRET;
+  }
+  const pw = getAdminPassword();
+  if (!pw) {
+    throw new Error("ADMIN_SESSION_SECRET and ADMIN_PASSWORD are not configured");
+  }
+  return crypto
+    .createHash("sha256")
+    .update(`shahy-bags-session:${pw}`)
+    .digest("hex");
 }
 
 export function getClientIpHash(req: NextRequest): string {
@@ -218,7 +229,9 @@ export async function resetAdminAttempts(req: NextRequest): Promise<void> {
 }
 
 export function verifyAdminPassword(candidate: string): boolean {
-  const expectedBuf = Buffer.from(ADMIN_PASSWORD, "utf-8");
+  const configuredPassword = getAdminPassword();
+  if (!configuredPassword) return false;
+  const expectedBuf = Buffer.from(configuredPassword, "utf-8");
   const candidateBuf = Buffer.from(candidate, "utf-8");
   const maxLen = Math.max(expectedBuf.length, candidateBuf.length, 32);
   const paddedExpected = Buffer.alloc(maxLen);
@@ -241,7 +254,9 @@ export function createSessionToken(): string {
 }
 
 export function verifySessionToken(token: string | undefined): boolean {
-  if (!token) return false;
+  if (!token || (!process.env.ADMIN_SESSION_SECRET && !isAdminConfigured())) {
+    return false;
+  }
   const parts = token.split(".");
   if (parts.length !== 3) return false;
   const [expStr, nonce, sig] = parts;

@@ -3,6 +3,7 @@ import {
   checkAdminRateLimit,
   createSessionToken,
   isAdminAuthenticated,
+  isAdminConfigured,
   recordFailedAdminAttempt,
   resetAdminAttempts,
   SESSION_COOKIE_NAME,
@@ -26,6 +27,13 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  if (!isAdminConfigured()) {
+    return NextResponse.json(
+      { error: "Admin password is not configured on the server." },
+      { status: 503 }
+    );
+  }
+
   // 1. Check persistent server-side rate limit BEFORE touching password logic
   const rl = await checkAdminRateLimit(req);
   if (!rl.allowed) {

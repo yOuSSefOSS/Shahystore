@@ -3,10 +3,16 @@ import { isAdminAuthenticated } from "@/lib/admin-auth";
 import {
   createOrder,
   getOrders,
+  getProductById,
   getStoreSettings,
   updateOrderStatus,
 } from "@/lib/store-data";
 import { OrderItem, OrderStatus, PaymentMethod } from "@/lib/types";
+
+const MAX_ORDER_ITEMS = 50;
+const MAX_QTY_PER_ITEM = 10;
+const SAFE_RECEIPT_URL =
+  /^(\/api\/media\?pathname=receipts(%2F|\/)[a-zA-Z0-9._-]+|\/uploads\/receipts\/[a-zA-Z0-9._-]+)$/;
 
 export async function GET() {
   if (!(await isAdminAuthenticated())) {
@@ -26,13 +32,14 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const customer_name = String(body.customer_name || "").trim();
-    const customer_phone = String(body.customer_phone || "").trim();
-    const governorate = String(body.governorate || "").trim();
-    const address = String(body.address || "").trim();
+    const customer_name = String(body.customer_name || "").trim().slice(0, 120);
+    const customer_phone = String(body.customer_phone || "").trim().slice(0, 30);
+    const governorate = String(body.governorate || "").trim().slice(0, 60);
+    const address = String(body.address || "").trim().slice(0, 500);
+    const notes = String(body.notes || "").trim().slice(0, 500);
     const payment_method: PaymentMethod =
       body.payment_method === "instapay" ? "instapay" : "cod";
-    const items: OrderItem[] = Array.isArray(body.items) ? body.items : [];
+    const rawItems: unknown[] = Array.isArray(body.items) ? body.items : [];
 
     if (!customer_name || !customer_phone || !governorate || !address) {
       return NextResponse.json(
@@ -40,33 +47,109 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
-    if (items.length === 0) {
+    if (rawItems.length === 0) {
       return NextResponse.json(
         { error: "Your shopping bag is empty" },
         { status: 400 }
       );
     }
+    if (rawItems.length > MAX_ORDER_ITEMS) {
+      return NextResponse.json(
+        { error: "Too many items in one order" },
+        { status: 400 }
+      );
+    }
 
-    const subtotal = items.reduce(
-      (sum, item) => sum + Number(item.price || 0) * Math.max(1, Number(item.quantity || 1)),
+    // Re-read every product from the database so prices, names, and stock
+    // status can NEVER be forged by the client.
+    const verifiedItems: OrderItem[] = [];
+    for (const raw of rawItems) {
+      if (!raw || typeof raw !== "object") {
+        return NextResponse.json({ error: "Invalid order item" }, { status: 400 });
+      }
+      const entry = raw as Record<string, unknown>;
+      const productId = String(entry.productId || "").trim();
+      const qtyRaw = Number(entry.quantity);
+      const quantity = Number.isFinite(qtyRaw)
+        ? Math.min(MAX_QTY_PER_ITEM, Math.max(1, Math.floor(qtyRaw)))
+        : 1;
+
+      if (!productId) {
+        return NextResponse.json({ error: "Invalid product ID" }, { status: 400 });
+      }
+
+      const product = await getProductById(productId);
+      if (!product) {
+        return NextResponse.json(
+          { error: "One or more items in your bag are no longer available." },
+          { status: 400 }
+        );
+      }
+      if (product.is_out_of_stock) {
+        return NextResponse.json(
+          { error: `Sorry, "${product.name_en || product.name_ar}" is currently out of stock.` },
+          { status: 409 }
+        );
+      }
+
+      const hasValidSale =
+        product.sale_price !== null &&
+        product.sale_price > 0 &&
+        product.sale_price < product.price;
+      const authoritativePrice = hasValidSale ? product.sale_price! : product.price;
+
+      const requestedHex =
+        typeof entry.color_hex === "string" ? entry.color_hex.trim() : "";
+      const matchedColor = requestedHex
+        ? product.colors.find(
+            (c) => c.hex.toLowerCase() === requestedHex.toLowerCase()
+          )
+        : undefined;
+
+      verifiedItems.push({
+        productId: product.id,
+        name_ar: product.name_ar,
+        name_en: product.name_en,
+        price: authoritativePrice,
+        quantity,
+        color_ar: matchedColor?.name_ar,
+        color_en: matchedColor?.name_en,
+        color_hex: matchedColor?.hex,
+        image: product.images?.[0],
+      });
+    }
+
+    const subtotal = verifiedItems.reduce(
+      (sum, item) => sum + item.price * item.quantity,
       0
     );
     const settings = await getStoreSettings();
     const freeThreshold = settings.free_shipping_threshold;
     const shipping_fee =
-      freeThreshold && subtotal >= freeThreshold ? 0 : Number(settings.shipping_fee || 0);
+      freeThreshold && subtotal >= freeThreshold
+        ? 0
+        : Math.max(0, Number(settings.shipping_fee || 0));
     const total = subtotal + shipping_fee;
+
+    const rawReceiptUrl = String(body.instapay_receipt_url || "").trim();
+    const safeReceiptUrl =
+      payment_method === "instapay" && SAFE_RECEIPT_URL.test(rawReceiptUrl)
+        ? rawReceiptUrl
+        : "";
 
     const order = await createOrder({
       customer_name,
       customer_phone,
       governorate,
       address,
-      notes: String(body.notes || "").trim(),
+      notes,
       payment_method,
-      instapay_reference: String(body.instapay_reference || "").trim(),
-      instapay_receipt_url: String(body.instapay_receipt_url || "").trim(),
-      items,
+      instapay_reference:
+        payment_method === "instapay"
+          ? String(body.instapay_reference || "").trim().slice(0, 120)
+          : "",
+      instapay_receipt_url: safeReceiptUrl,
+      items: verifiedItems,
       subtotal,
       shipping_fee,
       total,
