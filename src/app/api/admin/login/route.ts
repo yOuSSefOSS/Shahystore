@@ -10,14 +10,16 @@ import {
   SESSION_TTL_SECONDS,
   verifyAdminPassword,
 } from "@/lib/admin-auth";
-import { isFirebaseConfigured } from "@/lib/firebase";
+import { getFirebaseStatus, isFirebaseConfigured } from "@/lib/firebase";
 
 export async function GET(req: NextRequest) {
   const authenticated = await isAdminAuthenticated();
   const rl = await checkAdminRateLimit(req);
+  const fb = getFirebaseStatus();
   return NextResponse.json({
     authenticated,
-    cloudConnected: isFirebaseConfigured(),
+    cloudConnected: fb.connected && isFirebaseConfigured(),
+    firebaseStatus: fb.connected && !isFirebaseConfigured() ? "init_error" : fb.reason,
     rateLimit: {
       locked: !rl.allowed,
       retryAfterSeconds: rl.retryAfterSeconds,

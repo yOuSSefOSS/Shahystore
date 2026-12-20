@@ -157,6 +157,11 @@ function readLocalDb(): LocalDatabase {
 }
 
 function writeLocalDb(db: LocalDatabase): void {
+  if (process.env.VERCEL) {
+    throw new Error(
+      "Database not connected on Vercel. Please check FIREBASE_SERVICE_ACCOUNT_JSON in Vercel Environment Variables."
+    );
+  }
   if (!fs.existsSync(LOCAL_DATA_DIR)) {
     fs.mkdirSync(LOCAL_DATA_DIR, { recursive: true });
   }
