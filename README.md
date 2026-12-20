@@ -19,7 +19,7 @@ Without Firebase keys it uses a local JSON file and `public/uploads` (demo mode 
 1. **Firebase:** console.firebase.google.com -> create project -> **Firestore Database** (production mode).
 2. Project settings -> **Service accounts** -> *Generate new private key*. Put the whole JSON on one line in `FIREBASE_SERVICE_ACCOUNT_JSON`.
 3. (Optional) publish `firebase/firestore.rules` — it denies all direct client access; the server uses the Admin SDK.
-4. **Vercel:** import the GitHub repo -> *Storage* tab -> **Create Blob store** and connect it (adds `BLOB_READ_WRITE_TOKEN`).
+4. **Vercel:** import the GitHub repo -> *Storage* tab -> **Create Blob store (Private)** and connect it (adds `BLOB_STORE_ID` and `BLOB_READ_WRITE_TOKEN`). Uploaded files are stored with `access: "private"` and served through `/api/media` (product & hero images are public; customer InstaPay receipts require admin login).
 5. Add `FIREBASE_SERVICE_ACCOUNT_JSON` and `ADMIN_SESSION_SECRET` in Vercel -> Settings -> Environment Variables, then redeploy.
 
 See `.env.example` for all variables. Collections are created automatically on first write: `products`, `orders`, `settings`, `admin_login_attempts`.

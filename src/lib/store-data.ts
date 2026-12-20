@@ -1,4 +1,4 @@
-﻿import crypto from "crypto";
+import crypto from "crypto";
 import fs from "fs";
 import path from "path";
 import { getDb, isBlobConfigured } from "./firebase";
@@ -424,12 +424,12 @@ export async function uploadStoreImage(
 
   if (isBlobConfigured()) {
     const { put } = await import("@vercel/blob");
-    const blob = await put(fileName, buffer, {
-      access: "public",
+    await put(fileName, buffer, {
+      access: "private",
       contentType,
       addRandomSuffix: false,
     });
-    return blob.url;
+    return `/api/media?pathname=${encodeURIComponent(fileName)}`;
   }
 
   // Local fallback saves to public/uploads so images render immediately on localhost
