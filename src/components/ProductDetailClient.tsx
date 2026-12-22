@@ -16,6 +16,7 @@ import { Product, ProductColor } from "@/lib/types";
 import { useStore } from "./StoreProvider";
 import { dict, formatPrice, getCategoryLabel } from "@/lib/i18n";
 import { ProductCard } from "./ProductCard";
+import { normalizeWhatsAppPhone } from "@/lib/whatsapp";
 
 export function ProductDetailClient({
   product,
@@ -47,7 +48,7 @@ export function ProductDetailClient({
   const effectivePrice = hasSale ? product.sale_price! : product.price;
   const outOfStock = product.is_out_of_stock;
   const images = product.images || [];
-  const cleanWhatsapp = settings.whatsapp_number.replace(/[^\d]/g, "");
+  const cleanWhatsapp = normalizeWhatsAppPhone(settings.whatsapp_number);
 
   const handleAdd = () => {
     if (outOfStock) return;

@@ -410,6 +410,22 @@ export async function updateOrderStatus(
   return local.orders[idx];
 }
 
+export async function deleteOrder(id: string): Promise<boolean> {
+  const db = getDb();
+  if (db) {
+    const ref = db.collection("orders").doc(id);
+    const existing = await ref.get();
+    if (!existing.exists) return false;
+    await ref.delete();
+    return true;
+  }
+  const local = readLocalDb();
+  const before = local.orders.length;
+  local.orders = local.orders.filter((o) => o.id !== id);
+  writeLocalDb(local);
+  return local.orders.length < before;
+}
+
 // ---------------- IMAGE UPLOADS (Vercel Blob, local fallback) ----------------
 
 export async function uploadStoreImage(

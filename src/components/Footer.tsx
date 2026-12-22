@@ -7,6 +7,7 @@ import { Instagram, Lock, Mail, MessageCircle, Phone } from "lucide-react";
 import { ShahyLogo } from "./ShahyLogo";
 import { useStore } from "./StoreProvider";
 import { dict } from "@/lib/i18n";
+import { normalizeWhatsAppPhone } from "@/lib/whatsapp";
 
 export function Footer() {
   const { locale, settings } = useStore();
@@ -17,7 +18,7 @@ export function Footer() {
     return null;
   }
 
-  const cleanWhatsapp = settings.whatsapp_number.replace(/[^\d]/g, "");
+  const cleanWhatsapp = normalizeWhatsAppPhone(settings.whatsapp_number);
 
   return (
     <footer className="bg-[#1A1617] text-[#F6E2E1] mt-20">

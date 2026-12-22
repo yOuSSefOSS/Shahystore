@@ -14,6 +14,7 @@ import {
 import { useStore } from "@/components/StoreProvider";
 import { dict, EGYPT_GOVERNORATES, formatPrice } from "@/lib/i18n";
 import { Order, PaymentMethod } from "@/lib/types";
+import { buildCustomerOrderWhatsAppUrl } from "@/lib/whatsapp";
 
 export default function CheckoutPage() {
   const { locale, cart, cartSubtotal, clearCart, settings, showToast } =
@@ -115,19 +116,10 @@ export default function CheckoutPage() {
   };
 
   if (completedOrder) {
-    const cleanWhatsapp = settings.whatsapp_number.replace(/[^\d]/g, "");
-    const waSummary = encodeURIComponent(
-      locale === "ar"
-        ? `مرحباً شاهي باجز، تم تسجيل طلبي رقم ${completedOrder.order_number}\nالاسم: ${completedOrder.customer_name}\nالإجمالي: ${formatPrice(completedOrder.total, "ar")}\nطريقة الدفع: ${
-            completedOrder.payment_method === "instapay"
-              ? "إنستاباي"
-              : "الدفع عند الاستلام"
-          }`
-        : `Hi Shahy Bags, I just placed order ${completedOrder.order_number}\nName: ${completedOrder.customer_name}\nTotal: ${formatPrice(completedOrder.total, "en")}\nPayment: ${
-            completedOrder.payment_method === "instapay"
-              ? "InstaPay"
-              : "Cash on Delivery"
-          }`
+    const waUrl = buildCustomerOrderWhatsAppUrl(
+      settings.whatsapp_number,
+      completedOrder,
+      locale
     );
 
     return (
@@ -142,25 +134,69 @@ export default function CheckoutPage() {
           <p className="text-sm text-[#6C6064]">{t.checkout.successSub}</p>
         </div>
 
-        <div className="rounded-2xl bg-[#FBF1F0] border border-[#EDD8D7] p-6 space-y-2">
-          <p className="text-xs uppercase tracking-widest text-[#6C6064]">
-            {t.checkout.orderNumber}
-          </p>
-          <p dir="ltr" className="text-xl font-extrabold text-[#EC0D68]">
-            {completedOrder.order_number}
-          </p>
-          <p className="text-sm font-semibold text-[#1A1617]">
-            {formatPrice(completedOrder.total, locale)}
-          </p>
+        <div className="rounded-2xl bg-[#FBF1F0] border border-[#EDD8D7] p-6 space-y-3 text-start">
+          <div className="text-center space-y-1 pb-3 border-b border-[#EDD8D7]">
+            <p className="text-xs uppercase tracking-widest text-[#6C6064]">
+              {t.checkout.orderNumber}
+            </p>
+            <p dir="ltr" className="text-xl font-extrabold text-[#EC0D68]">
+              {completedOrder.order_number}
+            </p>
+          </div>
+
+          <div className="space-y-1.5 text-xs sm:text-sm">
+            {completedOrder.items.map((item, idx) => (
+              <div
+                key={`${item.productId}-${idx}`}
+                className="flex justify-between gap-3 text-[#1A1617]"
+              >
+                <span>
+                  {locale === "ar"
+                    ? item.name_ar || item.name_en
+                    : item.name_en || item.name_ar}{" "}
+                  × {item.quantity}
+                  {(locale === "ar" ? item.color_ar : item.color_en)
+                    ? ` (${locale === "ar" ? item.color_ar : item.color_en})`
+                    : ""}
+                </span>
+                <span className="font-semibold shrink-0">
+                  {formatPrice(item.price * item.quantity, locale)}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <div className="pt-2 border-t border-[#EDD8D7] flex justify-between text-xs text-[#6C6064]">
+            <span>{t.cart.shipping}</span>
+            <span className="font-semibold text-[#1A1617]">
+              {completedOrder.shipping_fee > 0
+                ? formatPrice(completedOrder.shipping_fee, locale)
+                : t.cart.freeShipping}
+            </span>
+          </div>
+
+          <div className="flex justify-between text-sm font-extrabold text-[#1A1617]">
+            <span>{t.cart.total}</span>
+            <span className="text-[#EC0D68]">
+              {formatPrice(completedOrder.total, locale)}
+            </span>
+          </div>
+
+          <div className="pt-2 border-t border-[#EDD8D7] text-xs text-[#52464A]">
+            <span className="font-semibold text-[#1A1617]">
+              {locale === "ar" ? "عنوان التوصيل: " : "Delivery Location: "}
+            </span>
+            {completedOrder.governorate} — {completedOrder.address}
+          </div>
         </div>
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-          {cleanWhatsapp && (
+          {waUrl && (
             <a
-              href={`https://wa.me/${cleanWhatsapp}?text=${waSummary}`}
+              href={waUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full sm:w-auto px-6 py-3 rounded-full bg-[#EC0D68] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#C90856] transition-colors"
+              className="w-full sm:w-auto px-6 py-3 rounded-full bg-[#25D366] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#1EBE5D] transition-colors shadow-sm"
             >
               <MessageCircle className="w-4 h-4" />
               <span>{t.checkout.confirmWhatsapp}</span>

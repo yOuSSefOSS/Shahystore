@@ -13,6 +13,7 @@ import {
   Loader2,
   Lock,
   LogOut,
+  MessageCircle,
   Package,
   Pencil,
   Plus,
@@ -42,6 +43,7 @@ import {
 } from "@/lib/types";
 import { DEFAULT_EMPTY_SETTINGS } from "@/lib/store-defaults";
 import { ImageCropModal } from "@/components/admin/ImageCropModal";
+import { buildAdminOrderWhatsAppUrl } from "@/lib/whatsapp";
 
 type AdminTab = "products" | "orders" | "settings";
 
@@ -439,6 +441,26 @@ export default function AdminPage() {
       const data = await res.json();
       setOrders((prev) => prev.map((o) => (o.id === id ? data.order : o)));
       showToast(isAr ? "تم تحديث حالة الطلب" : "Order status updated");
+    }
+  };
+
+  const handleDeleteOrder = async (order: Order) => {
+    const confirmed = window.confirm(
+      isAr
+        ? `هل أنتِ متأكدة من حذف الطلب "${order.order_number}" نهائياً؟`
+        : `Delete order "${order.order_number}" permanently?`
+    );
+    if (!confirmed) return;
+    const res = await fetch(
+      `/api/orders?id=${encodeURIComponent(order.id)}`,
+      { method: "DELETE" }
+    );
+    if (res.ok) {
+      setOrders((prev) => prev.filter((o) => o.id !== order.id));
+      showToast(isAr ? "تم حذف الطلب" : "Order deleted");
+    } else {
+      const data = await res.json().catch(() => null);
+      showToast(data?.error || (isAr ? "فشل حذف الطلب" : "Failed to delete order"));
     }
   };
 
@@ -846,7 +868,9 @@ export default function AdminPage() {
                 </p>
               </div>
             ) : (
-              orders.map((order) => (
+              orders.map((order) => {
+                const whatsappUrl = buildAdminOrderWhatsAppUrl(order, locale);
+                return (
                 <div
                   key={order.id}
                   className="rounded-2xl bg-white border border-[#EDD8D7] p-5 sm:p-6 shadow-xs space-y-4"
@@ -881,64 +905,96 @@ export default function AdminPage() {
                       </span>
                     </div>
 
-                    <select
-                      value={order.status}
-                      onChange={(e) =>
-                        handleOrderStatusChange(
-                          order.id,
-                          e.target.value as OrderStatus
-                        )
-                      }
-                      className="px-3.5 py-1.5 rounded-full border border-[#EDD8D7] bg-[#FBF1F0] text-xs font-bold text-[#1A1617] outline-none focus:border-[#EC0D68] cursor-pointer"
-                    >
-                      {(
-                        [
-                          "new",
-                          "confirmed",
-                          "shipped",
-                          "delivered",
-                          "cancelled",
-                        ] as OrderStatus[]
-                      ).map((st) => (
-                        <option key={st} value={st}>
-                          {getOrderStatusLabel(st, locale)}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="flex items-center gap-2">
+                      <select
+                        value={order.status}
+                        onChange={(e) =>
+                          handleOrderStatusChange(
+                            order.id,
+                            e.target.value as OrderStatus
+                          )
+                        }
+                        className="px-3.5 py-1.5 rounded-full border border-[#EDD8D7] bg-[#FBF1F0] text-xs font-bold text-[#1A1617] outline-none focus:border-[#EC0D68] cursor-pointer"
+                      >
+                        {(
+                          [
+                            "new",
+                            "confirmed",
+                            "shipped",
+                            "delivered",
+                            "cancelled",
+                          ] as OrderStatus[]
+                        ).map((st) => (
+                          <option key={st} value={st}>
+                            {getOrderStatusLabel(st, locale)}
+                          </option>
+                        ))}
+                      </select>
+
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteOrder(order)}
+                        title={isAr ? "حذف الطلب" : "Delete order"}
+                        aria-label={isAr ? "حذف الطلب" : "Delete order"}
+                        className="p-2 rounded-full bg-red-50 hover:bg-red-100 text-red-600 transition-colors cursor-pointer"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
-                    <div className="space-y-1">
-                      <p className="font-bold text-[#1A1617]">
-                        {order.customer_name} —{" "}
-                        <span dir="ltr" className="text-[#EC0D68]">
-                          {order.customer_phone}
-                        </span>
-                      </p>
-                      <p className="text-xs text-[#52464A]">
-                        {order.governorate} — {order.address}
-                      </p>
-                      {order.notes && (
-                        <p className="text-xs text-[#6C6064]">
-                          {isAr ? "ملاحظات:" : "Notes:"} {order.notes}
+                    <div className="space-y-2">
+                      <div className="space-y-1">
+                        <p className="font-bold text-[#1A1617]">
+                          {order.customer_name} —{" "}
+                          <span dir="ltr" className="text-[#EC0D68]">
+                            {order.customer_phone}
+                          </span>
                         </p>
-                      )}
-                      {order.instapay_reference && (
-                        <p className="text-xs text-purple-800 font-semibold">
-                          {isAr ? "مرجع إنستاباي:" : "InstaPay Ref:"}{" "}
-                          {order.instapay_reference}
+                        <p className="text-xs text-[#52464A]">
+                          {order.governorate} — {order.address}
                         </p>
-                      )}
-                      {order.instapay_receipt_url && (
-                        <a
-                          href={order.instapay_receipt_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-xs font-bold text-[#EC0D68] underline"
-                        >
-                          {isAr ? "عرض صورة إيصال إنستاباي" : "View InstaPay Receipt"}
-                          <ExternalLink className="w-3 h-3" />
-                        </a>
+                        {order.notes && (
+                          <p className="text-xs text-[#6C6064]">
+                            {isAr ? "ملاحظات:" : "Notes:"} {order.notes}
+                          </p>
+                        )}
+                        {order.instapay_reference && (
+                          <p className="text-xs text-purple-800 font-semibold">
+                            {isAr ? "مرجع إنستاباي:" : "InstaPay Ref:"}{" "}
+                            {order.instapay_reference}
+                          </p>
+                        )}
+                        {order.instapay_receipt_url && (
+                          <a
+                            href={order.instapay_receipt_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-xs font-bold text-[#EC0D68] underline"
+                          >
+                            {isAr ? "عرض صورة إيصال إنستاباي" : "View InstaPay Receipt"}
+                            <ExternalLink className="w-3 h-3" />
+                          </a>
+                        )}
+                      </div>
+
+                      {whatsappUrl && (
+                        <div className="pt-1">
+                          <a
+                            href={whatsappUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#25D366] hover:bg-[#1EBE5D] text-white text-xs font-bold transition-colors shadow-xs"
+                          >
+                            <MessageCircle className="w-3.5 h-3.5" />
+                            <span>
+                              {isAr
+                                ? "إرسال رسالة سريعة على واتساب"
+                                : "Quick WhatsApp Message"}
+                            </span>
+                          </a>
+                        </div>
                       )}
                     </div>
 
@@ -946,17 +1002,32 @@ export default function AdminPage() {
                       {order.items.map((item, idx) => (
                         <div
                           key={idx}
-                          className="flex justify-between text-xs text-[#1A1617]"
+                          className="flex justify-between gap-2 text-xs text-[#1A1617]"
                         >
                           <span>
-                            {isAr ? item.name_ar : item.name_en} × {item.quantity}
-                            {item.color_ar ? ` (${item.color_ar})` : ""}
+                            {isAr ? item.name_ar : item.name_en || item.name_ar} ×{" "}
+                            {item.quantity}
+                            {(isAr ? item.color_ar : item.color_en || item.color_ar)
+                              ? ` (${
+                                  isAr
+                                    ? item.color_ar
+                                    : item.color_en || item.color_ar
+                                })`
+                              : ""}
                           </span>
-                          <span className="font-bold">
+                          <span className="font-bold shrink-0">
                             {formatPrice(item.price * item.quantity, locale)}
                           </span>
                         </div>
                       ))}
+                      {order.shipping_fee > 0 && (
+                        <div className="pt-1 flex justify-between text-xs text-[#6C6064]">
+                          <span>{isAr ? "الشحن" : "Shipping"}</span>
+                          <span className="font-semibold text-[#1A1617]">
+                            {formatPrice(order.shipping_fee, locale)}
+                          </span>
+                        </div>
+                      )}
                       <div className="pt-2 border-t border-[#EDD8D7] flex justify-between text-sm font-extrabold text-[#EC0D68]">
                         <span>{isAr ? "الإجمالي" : "Total"}</span>
                         <span>{formatPrice(order.total, locale)}</span>
@@ -964,7 +1035,8 @@ export default function AdminPage() {
                     </div>
                   </div>
                 </div>
-              ))
+                );
+              })
             )}
           </div>
         )}

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
 import {
   createOrder,
+  deleteOrder,
   getOrders,
   getProductById,
   getStoreSettings,
@@ -190,6 +191,33 @@ export async function PATCH(req: NextRequest) {
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "Failed to update order" },
+      { status: 500 }
+    );
+  }
+}
+
+export async function DELETE(req: NextRequest) {
+  if (!(await isAdminAuthenticated())) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  try {
+    let id = req.nextUrl.searchParams.get("id") || "";
+    if (!id) {
+      const body = await req.json().catch(() => null);
+      id = typeof body?.id === "string" ? body.id : "";
+    }
+    id = id.trim();
+    if (!id) {
+      return NextResponse.json({ error: "Order ID is required" }, { status: 400 });
+    }
+    const deleted = await deleteOrder(id);
+    if (!deleted) {
+      return NextResponse.json({ error: "Order not found" }, { status: 404 });
+    }
+    return NextResponse.json({ deleted: true });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Failed to delete order" },
       { status: 500 }
     );
   }
