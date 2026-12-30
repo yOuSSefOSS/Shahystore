@@ -36,13 +36,13 @@ export function ReviewsManager({
 }) {
   const { locale, showToast } = useStore();
   const isAr = locale === "ar";
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
   const failed = () =>
     showToast(isAr ? "حصلت مشكلة، جربي تاني" : "Something went wrong, please try again");
 
   const setStatus = async (review: Review, status: ReviewStatus) => {
-    setBusyId(review.id);
+    setBusy(true);
     try {
       const res = await fetch("/api/admin/reviews", {
         method: "PATCH",
@@ -63,7 +63,7 @@ export function ReviewsManager({
     } catch {
       failed();
     } finally {
-      setBusyId(null);
+      setBusy(false);
     }
   };
 
@@ -74,7 +74,7 @@ export function ReviewsManager({
         : `Delete the review by "${review.name}" and its photos permanently?`
     );
     if (!confirmed) return;
-    setBusyId(review.id);
+    setBusy(true);
     try {
       const res = await fetch(`/api/admin/reviews?id=${review.id}`, {
         method: "DELETE",
@@ -85,7 +85,7 @@ export function ReviewsManager({
     } catch {
       failed();
     } finally {
-      setBusyId(null);
+      setBusy(false);
     }
   };
 
@@ -126,7 +126,6 @@ export function ReviewsManager({
   return (
     <div className="space-y-4">
       {sorted.map((review) => {
-        const busy = busyId === review.id;
         const status = STATUS_STYLE[review.status];
         return (
           <article

@@ -116,8 +116,10 @@ export async function createReview(
     try {
       await db.collection("reviews").doc(id).create(data);
     } catch (err) {
-      if ((err as { code?: number }).code === FIRESTORE_ALREADY_EXISTS) return null;
-      throw err;
+      if ((err as { code?: number }).code !== FIRESTORE_ALREADY_EXISTS) throw err;
+      // Firestore retries by itself, so the review that's already there can be this one
+      const saved = await db.collection("reviews").doc(id).get();
+      return saved.data()?.created_at === review.created_at ? review : null;
     }
     return review;
   }
@@ -148,24 +150,23 @@ export async function updateReviewStatus(
   return review;
 }
 
+/** Photos go first: if that fails, the review is still there to try again. */
 export async function deleteReview(id: string): Promise<boolean> {
   const db = getDb();
-  let photos: string[];
   if (db) {
     const ref = db.collection("reviews").doc(id);
     const existing = await ref.get();
     if (!existing.exists) return false;
-    photos = toReview(id, existing.data()!).photos;
+    await deleteStoreImages(toReview(id, existing.data()!).photos);
     await ref.delete();
-  } else {
-    const local = readLocalDb();
-    const review = local.reviews.find((r) => r.id === id);
-    if (!review) return false;
-    photos = review.photos;
-    local.reviews = local.reviews.filter((r) => r.id !== id);
-    writeLocalDb(local);
+    return true;
   }
-  await deleteStoreImages(photos);
+  const review = readLocalDb().reviews.find((r) => r.id === id);
+  if (!review) return false;
+  await deleteStoreImages(review.photos);
+  const local = readLocalDb();
+  local.reviews = local.reviews.filter((r) => r.id !== id);
+  writeLocalDb(local);
   return true;
 }
 

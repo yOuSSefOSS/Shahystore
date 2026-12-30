@@ -529,21 +529,16 @@ export async function uploadStoreImage(
   return `/uploads/${folder}/${localFileName}`;
 }
 
-/** Best effort: a photo that can't be deleted shouldn't fail the action that dropped it. */
 export async function deleteStoreImages(urls: string[]): Promise<void> {
   if (urls.length === 0) return;
-  try {
-    if (isBlobConfigured()) {
-      const { del } = await import("@vercel/blob");
-      await del(
-        urls.map((url) => new URL(url, "https://store.invalid").searchParams.get("pathname")!)
-      );
-      return;
-    }
-    for (const url of urls) {
-      fs.rmSync(path.join(process.cwd(), "public", url), { force: true });
-    }
-  } catch (err) {
-    console.error("[media] Failed to delete images:", err);
+  if (isBlobConfigured()) {
+    const { del } = await import("@vercel/blob");
+    await del(
+      urls.map((url) => new URL(url, "https://store.invalid").searchParams.get("pathname")!)
+    );
+    return;
+  }
+  for (const url of urls) {
+    fs.rmSync(path.join(process.cwd(), "public", url), { force: true });
   }
 }

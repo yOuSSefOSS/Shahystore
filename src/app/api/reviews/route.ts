@@ -21,6 +21,13 @@ function isJpeg(buffer: Buffer): boolean {
   return buffer.length > 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
 }
 
+/** A leftover photo is harmless (never public), so it shouldn't change the answer. */
+async function discardPhotos(photos: string[]): Promise<void> {
+  await deleteStoreImages(photos).catch((err) =>
+    console.error("[reviews] Failed to delete unused photos:", err)
+  );
+}
+
 export async function POST(req: NextRequest) {
   let locale: Locale = "en";
   const fail = (error: keyof typeof dict.en.reviews.errors, status: number) =>
@@ -66,6 +73,7 @@ export async function POST(req: NextRequest) {
   }
 
   const photos: string[] = [];
+  let saving = false;
   try {
     const order = await findOrderForReview(orderNumber, phone);
     if (!order) return fail("orderNotFound", 404);
@@ -80,6 +88,7 @@ export async function POST(req: NextRequest) {
     for (const buffer of photoBuffers) {
       photos.push(await uploadStoreImage(buffer, "image/jpeg", "reviews"));
     }
+    saving = true;
     const review = await createReview(id, {
       product_id,
       product_name_ar: item.name_ar,
@@ -91,13 +100,14 @@ export async function POST(req: NextRequest) {
       photos,
     });
     if (!review) {
-      await deleteStoreImages(photos);
+      await discardPhotos(photos);
       return fail("alreadyReviewed", 409);
     }
     return NextResponse.json({ received: true }, { status: 201 });
   } catch (err) {
     console.error("[reviews] Failed to save review:", err);
-    await deleteStoreImages(photos);
+    // Once saving started the review may exist despite the error, so keep its photos
+    if (!saving) await discardPhotos(photos);
     return fail("failed", 500);
   }
 }

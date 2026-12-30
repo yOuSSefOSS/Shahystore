@@ -183,7 +183,8 @@ export default function AdminPage() {
         fetch("/api/products", { cache: "no-store" }),
         fetch("/api/orders", { cache: "no-store" }),
         fetch("/api/settings", { cache: "no-store" }),
-        fetch("/api/admin/reviews", { cache: "no-store" }),
+        // Caught here so a reviews problem can't blank the bags and orders
+        fetch("/api/admin/reviews", { cache: "no-store" }).catch(() => null),
       ]);
       if (pRes.ok) {
         const d = await pRes.json();
@@ -197,8 +198,8 @@ export default function AdminPage() {
         const d = await sRes.json();
         if (d.settings) setSettingsForm(d.settings);
       }
-      setReviewsFailed(!rRes.ok);
-      if (rRes.ok) {
+      setReviewsFailed(!rRes?.ok);
+      if (rRes?.ok) {
         const d = await rRes.json();
         setReviews(d.reviews || []);
       }
