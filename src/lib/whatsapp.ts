@@ -47,7 +47,7 @@ function buildWhatsAppUrl(phone: string, lines: string[]): string {
   return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
 }
 
-function formatOrderItemsLines(order: Order, locale: Locale): string {
+export function formatOrderItemsLines(order: Order, locale: Locale): string {
   return order.items
     .map((item, idx) => {
       const name =
@@ -65,14 +65,14 @@ function formatOrderItemsLines(order: Order, locale: Locale): string {
     .join("\n");
 }
 
-function formatPaymentLabel(order: Order, locale: Locale): string {
+export function formatPaymentLabel(order: Order, locale: Locale): string {
   if (order.payment_method === "instapay") {
     return locale === "ar" ? "إنستاباي (InstaPay)" : "InstaPay";
   }
   return locale === "ar" ? "الدفع عند الاستلام" : "Cash on Delivery";
 }
 
-function formatShippingLabel(order: Order, locale: Locale): string {
+export function formatShippingLabel(order: Order, locale: Locale): string {
   if (order.shipping_fee > 0) {
     return formatPrice(order.shipping_fee, locale);
   }

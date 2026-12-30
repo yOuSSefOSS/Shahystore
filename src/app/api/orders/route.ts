@@ -1,6 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
 import { dict } from "@/lib/i18n";
+import { notifyNewOrder } from "@/lib/order-alerts";
 import {
   createOrder,
   deleteOrder,
@@ -13,6 +14,9 @@ import {
 import { getShippingFee } from "@/lib/shipping";
 import { isValidWhatsAppPhone } from "@/lib/whatsapp";
 import { Locale, OrderItem, OrderStatus, PaymentMethod } from "@/lib/types";
+
+// Leaves the order alert time for two tries and the wait between them
+export const maxDuration = 60;
 
 const MAX_ORDER_ITEMS = 50;
 const MAX_QTY_PER_ITEM = 10;
@@ -192,6 +196,9 @@ export async function POST(req: NextRequest) {
       total,
       locale,
     });
+
+    // Runs once the customer has their answer, so Telegram can't slow checkout down
+    after(() => notifyNewOrder(order));
 
     return NextResponse.json({ order }, { status: 201 });
   } catch (err) {
