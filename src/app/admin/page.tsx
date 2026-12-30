@@ -175,6 +175,7 @@ export default function AdminPage() {
 
   const loadAllData = useCallback(async () => {
     setLoadingData(true);
+    setOrdersLoaded(false);
     try {
       const [pRes, oRes, sRes] = await Promise.all([
         fetch("/api/products", { cache: "no-store" }),
