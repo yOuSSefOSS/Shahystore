@@ -37,6 +37,7 @@ export function ProductDetailClient({
   );
   const [justAdded, setJustAdded] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
+  const [manualLink, setManualLink] = useState("");
 
   const title =
     locale === "ar" ? product.name_ar : product.name_en || product.name_ar;
@@ -60,19 +61,25 @@ export function ProductDetailClient({
     setTimeout(() => setJustAdded(false), 1800);
   };
 
-  // Phones open their own share sheet; browsers without one copy the link instead.
+  // Phones open their own share sheet; otherwise copy the link, and if that fails too,
+  // show it so it can be copied by hand.
   const handleShare = async () => {
     const url = window.location.href;
-    try {
-      if (navigator.share) {
+    if (navigator.share) {
+      try {
         await navigator.share({ title, url });
         return;
+      } catch (err) {
+        // Closing the share sheet isn't a failure.
+        if (err instanceof DOMException && err.name === "AbortError") return;
       }
+    }
+    try {
       await navigator.clipboard.writeText(url);
       setLinkCopied(true);
       setTimeout(() => setLinkCopied(false), 1800);
     } catch {
-      // Closing the share sheet rejects too, so there's nothing to report.
+      setManualLink(url);
     }
   };
 
@@ -292,6 +299,12 @@ export function ProductDetailClient({
               )}
               <span>{linkCopied ? t.product.linkCopied : t.product.share}</span>
             </button>
+
+            {manualLink && (
+              <p dir="ltr" className="text-center text-xs text-[#6C6064] break-all select-all">
+                {manualLink}
+              </p>
+            )}
           </div>
 
           {/* Specs & Shipping Note */}
