@@ -110,6 +110,12 @@ export interface Order {
   created_at: string;
 }
 
+/** What a customer sees on the public tracking page. Holds no personal details. */
+export interface TrackedOrder
+  extends Pick<Order, "order_number" | "status" | "created_at" | "shipping_fee" | "total"> {
+  items: Omit<OrderItem, "productId" | "color_hex">[];
+}
+
 export interface CartItem {
   key: string; // productId + color hex
   productId: string;
