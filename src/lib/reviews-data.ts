@@ -2,8 +2,8 @@ import crypto from "crypto";
 import { getDb } from "./firebase";
 import {
   deleteStoreImages,
+  getOrdersByNumber,
   readLocalDb,
-  toOrder,
   writeLocalDb,
 } from "./store-data";
 import { Order, Review, ReviewStatus } from "./types";
@@ -48,17 +48,9 @@ export async function findOrderForReview(
   orderNumber: string,
   phone: string
 ): Promise<Order | null> {
-  const db = getDb();
-  const candidates = db
-    ? (
-        await db
-          .collection("orders")
-          .where("order_number", "==", orderNumber)
-          .get()
-      ).docs.map((d) => toOrder(d.id, d.data()))
-    : readLocalDb().orders.filter((o) => o.order_number === orderNumber);
   const wanted = normalizeWhatsAppPhone(phone);
   if (!wanted) return null;
+  const candidates = await getOrdersByNumber(orderNumber);
   return (
     candidates.find((o) => normalizeWhatsAppPhone(o.customer_phone) === wanted) ||
     null

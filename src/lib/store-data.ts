@@ -216,7 +216,7 @@ function toProduct(id: string, data: FirebaseFirestore.DocumentData): Product {
   };
 }
 
-export function toOrder(id: string, data: FirebaseFirestore.DocumentData): Order {
+function toOrder(id: string, data: FirebaseFirestore.DocumentData): Order {
   return {
     id,
     order_number: data.order_number || "",
@@ -475,6 +475,19 @@ export async function getOrders(): Promise<Order[]> {
     return snap.docs.map((d) => toOrder(d.id, d.data()));
   }
   return readLocalDb().orders;
+}
+
+/** Usually one order. The number's random part is short, so two can match by chance. */
+export async function getOrdersByNumber(orderNumber: string): Promise<Order[]> {
+  const db = getDb();
+  if (db) {
+    const snap = await db
+      .collection("orders")
+      .where("order_number", "==", orderNumber)
+      .get();
+    return snap.docs.map((d) => toOrder(d.id, d.data()));
+  }
+  return readLocalDb().orders.filter((o) => o.order_number === orderNumber);
 }
 
 export async function createOrder(

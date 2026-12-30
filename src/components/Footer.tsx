@@ -55,6 +55,11 @@ export function Footer() {
                 {t.nav.story}
               </Link>
             </li>
+            <li>
+              <Link href="/track" className="hover:text-white transition-colors">
+                {t.nav.track}
+              </Link>
+            </li>
           </ul>
         </div>
 
