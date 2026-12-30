@@ -301,9 +301,10 @@ export function ProductDetailClient({
             </button>
 
             {manualLink && (
-              <p dir="ltr" className="text-center text-xs text-[#6C6064] break-all select-all">
-                {manualLink}
-              </p>
+              <div role="alert" className="text-center text-xs text-[#6C6064] space-y-1">
+                <p>{t.product.copyFailed}</p>
+                <p dir="ltr" className="break-all select-all">{manualLink}</p>
+              </div>
             )}
           </div>
 
