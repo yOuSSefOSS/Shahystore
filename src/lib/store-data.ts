@@ -593,6 +593,29 @@ export async function uploadStoreImage(
   return `/uploads/${folder}/${localFileName}`;
 }
 
+const STORED_IMAGE_NAME = /^(products|hero)\/[a-zA-Z0-9._-]+$/;
+
+/** Reads back a product or hero photo saved by uploadStoreImage. Null for anything else. */
+export async function readStoreImage(url: string): Promise<Buffer | null> {
+  const { pathname, searchParams } = new URL(url, "https://store.invalid");
+  const fileName =
+    pathname === "/api/media"
+      ? searchParams.get("pathname") || ""
+      : pathname.replace(/^\/uploads\//, "");
+  if (!STORED_IMAGE_NAME.test(fileName)) return null;
+
+  if (pathname === "/api/media") {
+    if (!isBlobConfigured()) return null;
+    const { get } = await import("@vercel/blob");
+    const result = await get(fileName, { access: "private" });
+    if (!result || result.statusCode !== 200) return null;
+    return Buffer.from(await new Response(result.stream).arrayBuffer());
+  }
+
+  const filePath = path.join(LOCAL_UPLOADS_DIR, fileName);
+  return fs.existsSync(filePath) ? fs.readFileSync(filePath) : null;
+}
+
 export async function deleteStoreImages(urls: string[]): Promise<void> {
   if (urls.length === 0) return;
   if (isBlobConfigured()) {
