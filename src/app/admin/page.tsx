@@ -46,6 +46,7 @@ import {
 } from "@/lib/types";
 import { DEFAULT_EMPTY_SETTINGS } from "@/lib/store-defaults";
 import { ImageCropModal } from "@/components/admin/ImageCropModal";
+import { OrderAlerts } from "@/components/admin/OrderAlerts";
 import { ReviewsManager } from "@/components/admin/ReviewsManager";
 import { ShippingManager } from "@/components/admin/ShippingManager";
 import { formatOrderLocation } from "@/lib/shipping";
@@ -154,6 +155,9 @@ export default function AdminPage() {
   const [loadingData, setLoadingData] = useState(false);
   const [savingSettings, setSavingSettings] = useState(false);
 
+  // Order opened from a Telegram alert (/admin?order=<id>)
+  const [linkedOrderId, setLinkedOrderId] = useState("");
+
   // Product Editor Modal State
   const [editorOpen, setEditorOpen] = useState(false);
   const [form, setForm] = useState<ProductFormState>(EMPTY_PRODUCT_FORM);
@@ -175,6 +179,22 @@ export default function AdminPage() {
     }, 1000);
     return () => clearInterval(interval);
   }, [lockedSeconds]);
+
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("order");
+    if (!id) return;
+    setLinkedOrderId(id);
+    setActiveTab("orders");
+  }, []);
+
+  useEffect(() => {
+    if (!linkedOrderId || loadingData || orders.length === 0) return;
+    document
+      .getElementById(`order-${linkedOrderId}`)
+      ?.scrollIntoView({ block: "center" });
+    // Only when the orders first appear, not after each status change
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [linkedOrderId, loadingData]);
 
   const loadAllData = useCallback(async () => {
     setLoadingData(true);
@@ -992,7 +1012,12 @@ export default function AdminPage() {
                 return (
                 <div
                   key={order.id}
-                  className="rounded-2xl bg-white border border-[#EDD8D7] p-5 sm:p-6 shadow-xs space-y-4"
+                  id={`order-${order.id}`}
+                  className={`rounded-2xl bg-white border p-5 sm:p-6 shadow-xs space-y-4 ${
+                    order.id === linkedOrderId
+                      ? "border-[#EC0D68] ring-2 ring-[#EC0D68]/25"
+                      : "border-[#EDD8D7]"
+                  }`}
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[#F6E2E1]">
                     <div className="flex flex-wrap items-center gap-2.5">
@@ -1189,6 +1214,8 @@ export default function AdminPage() {
 
         {/* ==================== TAB 3: STORE SETTINGS ==================== */}
         {!loadingData && activeTab === "settings" && (
+          <div className="space-y-6">
+          <OrderAlerts />
           <form onSubmit={handleSaveSettings} className="space-y-6 max-w-4xl">
             {/* Upgraded Logo Download Card */}
             <div className="rounded-3xl bg-white border border-[#EDD8D7] p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
@@ -1442,6 +1469,7 @@ export default function AdminPage() {
               <span>{isAr ? "حفظ كل الإعدادات" : "Save All Settings"}</span>
             </button>
           </form>
+          </div>
         )}
       </div>
 

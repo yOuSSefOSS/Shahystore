@@ -24,4 +24,11 @@ Without Firebase keys it uses a local JSON file and `public/uploads` (demo mode 
 4. **Vercel:** import the GitHub repo -> *Storage* tab -> **Create Blob store (Private)** and connect it (adds `BLOB_STORE_ID` and `BLOB_READ_WRITE_TOKEN`). Uploaded files are stored with `access: "private"` and served through `/api/media` (product & hero images are public; customer InstaPay receipts require admin login; review photos are public only once the review is approved).
 5. Add `FIREBASE_SERVICE_ACCOUNT_JSON`, `ADMIN_PASSWORD`, and `ADMIN_SESSION_SECRET` in Vercel -> Settings -> Environment Variables, then redeploy.
 
+## New order alerts (Telegram)
+1. In Telegram, message **@BotFather**, send `/newbot`, and copy the token it gives you. The token is a password for the bot: don't share or commit it.
+2. Vercel -> Settings -> Environment Variables: add `TELEGRAM_BOT_TOKEN` as **Sensitive**, for **Production** only, then redeploy.
+3. Add the bot to the team's group, then connect the group in `/admin` -> **Store Settings** -> *Order alerts on Telegram*.
+
+A failed alert never affects the order; the admin card shows the reason. The "open order" button in alerts needs `VERCEL_PROJECT_PRODUCTION_URL`, which Vercel sets itself. To use another channel, change `src/lib/order-alerts.ts`.
+
 See `.env.example` for all variables. Collections are created automatically on first write: `products`, `orders`, `reviews`, `settings`, `admin_login_attempts`.

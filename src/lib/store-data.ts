@@ -8,6 +8,7 @@ import {
   GovernorateUpdate,
 } from "./shipping";
 import {
+  AlertSettings,
   Governorate,
   Order,
   OrderStatus,
@@ -26,6 +27,7 @@ interface LocalDatabase {
   settings: StoreSettings;
   shipping?: GovernorateUpdate[];
   reviews: Review[];
+  alerts?: Partial<AlertSettings>;
 }
 
 export const DEFAULT_EMPTY_SETTINGS: StoreSettings = {
@@ -162,6 +164,7 @@ export function readLocalDb(): LocalDatabase {
       settings: { ...DEFAULT_EMPTY_SETTINGS, ...(raw.settings || {}) },
       shipping: Array.isArray(raw.shipping) ? raw.shipping : [],
       reviews: Array.isArray(raw.reviews) ? raw.reviews : [],
+      alerts: raw.alerts || {},
     };
   } catch {
     return {
@@ -363,6 +366,54 @@ export async function updateStoreSettings(
   local.settings = { ...local.settings, ...updates };
   writeLocalDb(local);
   return local.settings;
+}
+
+// ---------------- ORDER ALERTS ----------------
+
+const EMPTY_ALERT_SETTINGS: AlertSettings = {
+  telegram_chat_id: "",
+  telegram_chat_title: "",
+  last_error: "",
+  last_error_at: "",
+};
+
+export async function getAlertSettings(): Promise<AlertSettings> {
+  const db = getDb();
+  if (db) {
+    const doc = await db.collection("settings").doc("alerts").get();
+    return { ...EMPTY_ALERT_SETTINGS, ...doc.data() };
+  }
+  return { ...EMPTY_ALERT_SETTINGS, ...readLocalDb().alerts };
+}
+
+/**
+ * Saves the updates. With `onlyIf`, saves only while the stored values still
+ * match it, and returns false when something else changed them first.
+ */
+export async function updateAlertSettings(
+  updates: Partial<AlertSettings>,
+  onlyIf: Partial<AlertSettings> = {}
+): Promise<boolean> {
+  const matches = (saved: Partial<AlertSettings> | undefined) => {
+    const current = { ...EMPTY_ALERT_SETTINGS, ...saved };
+    return (Object.keys(onlyIf) as (keyof AlertSettings)[]).every(
+      (key) => current[key] === onlyIf[key]
+    );
+  };
+
+  const db = getDb();
+  if (db) {
+    const ref = db.collection("settings").doc("alerts");
+    return db.runTransaction(async (tx) => {
+      if (!matches((await tx.get(ref)).data())) return false;
+      tx.set(ref, updates, { merge: true });
+      return true;
+    });
+  }
+  const local = readLocalDb();
+  if (!matches(local.alerts)) return false;
+  writeLocalDb({ ...local, alerts: { ...local.alerts, ...updates } });
+  return true;
 }
 
 // ---------------- SHIPPING ZONES ----------------
