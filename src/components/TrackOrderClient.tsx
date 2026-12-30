@@ -81,6 +81,7 @@ export function TrackOrderClient() {
           </label>
           <input
             id="track-number"
+            readOnly={loading}
             required
             dir="ltr"
             autoComplete="off"
@@ -99,6 +100,7 @@ export function TrackOrderClient() {
           </label>
           <input
             id="track-phone"
+            readOnly={loading}
             type="tel"
             required
             dir="ltr"

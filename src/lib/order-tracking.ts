@@ -1,5 +1,4 @@
 import crypto from "crypto";
-import { FieldValue } from "firebase-admin/firestore";
 import { NextRequest } from "next/server";
 import { getDb } from "./firebase";
 import { Order, TrackedOrder } from "./types";
@@ -115,9 +114,16 @@ export async function reserveLookup(
     return {
       allowed: true,
       refund: async () => {
-        const batch = db.batch();
-        refs.forEach((ref) => batch.update(ref, { count: FieldValue.increment(-1) }));
-        await batch.commit();
+        await db.runTransaction(async (tx) => {
+          const docs = await tx.getAll(...refs);
+          docs.forEach((doc, i) => {
+            const rec = doc.data() as AttemptRecord | undefined;
+            // A window that restarted meanwhile never counted this lookup.
+            if (rec?.window_start === result[i].window_start) {
+              tx.update(refs[i], { count: rec.count - 1 });
+            }
+          });
+        });
       },
     };
   }
@@ -130,10 +136,10 @@ export async function reserveLookup(
   return {
     allowed: true,
     refund: async () => {
-      for (const { key } of limits) {
+      limits.forEach(({ key }, i) => {
         const rec = localAttempts.get(key);
-        if (rec) rec.count -= 1;
-      }
+        if (rec?.window_start === result[i].window_start) rec.count -= 1;
+      });
     },
   };
 }
