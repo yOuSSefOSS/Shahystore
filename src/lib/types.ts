@@ -54,6 +54,15 @@ export interface StoreSettings {
   about_en: string;
 }
 
+/** Where new-order alerts go. Kept apart from StoreSettings, which is public. */
+export interface AlertSettings {
+  telegram_chat_id: string;
+  telegram_chat_title: string;
+  /** Why the last alert failed. Empty when it was delivered. */
+  last_error: string;
+  last_error_at: string;
+}
+
 /** A place the store can deliver to, with its own fee and delivery time. */
 export interface Governorate {
   code: string;
