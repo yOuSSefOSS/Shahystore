@@ -7,7 +7,14 @@ import {
   DEFAULT_GOVERNORATES,
   GovernorateUpdate,
 } from "./shipping";
-import { Governorate, Order, OrderStatus, Product, StoreSettings } from "./types";
+import {
+  AlertSettings,
+  Governorate,
+  Order,
+  OrderStatus,
+  Product,
+  StoreSettings,
+} from "./types";
 
 const LOCAL_DATA_DIR = path.join(process.cwd(), ".local-data");
 const LOCAL_DB_FILE = path.join(LOCAL_DATA_DIR, "store-db.json");
@@ -18,6 +25,7 @@ interface LocalDatabase {
   orders: Order[];
   settings: StoreSettings;
   shipping?: GovernorateUpdate[];
+  alerts?: Partial<AlertSettings>;
 }
 
 export const DEFAULT_EMPTY_SETTINGS: StoreSettings = {
@@ -152,6 +160,7 @@ function readLocalDb(): LocalDatabase {
       orders: Array.isArray(raw.orders) ? raw.orders : [],
       settings: { ...DEFAULT_EMPTY_SETTINGS, ...(raw.settings || {}) },
       shipping: Array.isArray(raw.shipping) ? raw.shipping : [],
+      alerts: raw.alerts || {},
     };
   } catch {
     return {
@@ -352,6 +361,36 @@ export async function updateStoreSettings(
   local.settings = { ...local.settings, ...updates };
   writeLocalDb(local);
   return local.settings;
+}
+
+// ---------------- ORDER ALERTS ----------------
+
+const EMPTY_ALERT_SETTINGS: AlertSettings = {
+  telegram_chat_id: "",
+  telegram_chat_title: "",
+  last_error: "",
+  last_error_at: "",
+};
+
+export async function getAlertSettings(): Promise<AlertSettings> {
+  const db = getDb();
+  if (db) {
+    const doc = await db.collection("settings").doc("alerts").get();
+    return { ...EMPTY_ALERT_SETTINGS, ...doc.data() };
+  }
+  return { ...EMPTY_ALERT_SETTINGS, ...readLocalDb().alerts };
+}
+
+export async function updateAlertSettings(
+  updates: Partial<AlertSettings>
+): Promise<void> {
+  const db = getDb();
+  if (db) {
+    await db.collection("settings").doc("alerts").set(updates, { merge: true });
+    return;
+  }
+  const local = readLocalDb();
+  writeLocalDb({ ...local, alerts: { ...local.alerts, ...updates } });
 }
 
 // ---------------- SHIPPING ZONES ----------------

@@ -1,6 +1,7 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
 import { dict } from "@/lib/i18n";
+import { notifyNewOrder } from "@/lib/order-alerts";
 import {
   createOrder,
   deleteOrder,
@@ -192,6 +193,9 @@ export async function POST(req: NextRequest) {
       total,
       locale,
     });
+
+    // Runs once the customer has their answer, so Telegram can't slow checkout down
+    after(() => notifyNewOrder(order));
 
     return NextResponse.json({ order }, { status: 201 });
   } catch (err) {
