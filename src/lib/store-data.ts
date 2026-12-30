@@ -472,6 +472,19 @@ export async function getOrders(): Promise<Order[]> {
   return readLocalDb().orders;
 }
 
+/** Usually one order. The number's random part is short, so two can match by chance. */
+export async function getOrdersByNumber(orderNumber: string): Promise<Order[]> {
+  const db = getDb();
+  if (db) {
+    const snap = await db
+      .collection("orders")
+      .where("order_number", "==", orderNumber)
+      .get();
+    return snap.docs.map((d) => toOrder(d.id, d.data()));
+  }
+  return readLocalDb().orders.filter((o) => o.order_number === orderNumber);
+}
+
 export async function createOrder(
   input: Omit<Order, "id" | "order_number" | "status" | "created_at">
 ): Promise<Order> {
