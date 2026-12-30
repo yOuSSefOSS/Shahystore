@@ -40,7 +40,10 @@ export async function POST(req: NextRequest) {
     if (!order) {
       return NextResponse.json({ code: "not_found" }, { status: 404, headers: NO_STORE });
     }
-    await lookup.refund();
+    // The order was found: a failed refund only leaves the caps slightly stricter.
+    await lookup.refund().catch((err) => {
+      console.error("[track] Refund failed:", err instanceof Error ? err.message : "unknown error");
+    });
     return NextResponse.json({ order: toTrackedOrder(order) }, { headers: NO_STORE });
   } catch (err) {
     console.error("[track] Lookup failed:", err instanceof Error ? err.message : "unknown error");
