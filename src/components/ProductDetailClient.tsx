@@ -8,6 +8,7 @@ import {
   Check,
   MessageCircle,
   Ruler,
+  Share2,
   ShoppingBag,
   Sparkles,
   Truck,
@@ -35,6 +36,7 @@ export function ProductDetailClient({
     product.colors?.[0]
   );
   const [justAdded, setJustAdded] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
 
   const title =
     locale === "ar" ? product.name_ar : product.name_en || product.name_ar;
@@ -56,6 +58,22 @@ export function ProductDetailClient({
     addToCart(product, selectedColor, 1);
     setJustAdded(true);
     setTimeout(() => setJustAdded(false), 1800);
+  };
+
+  // Phones open their own share sheet; browsers without one copy the link instead.
+  const handleShare = async () => {
+    const url = window.location.href;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title, url });
+        return;
+      }
+      await navigator.clipboard.writeText(url);
+      setLinkCopied(true);
+      setTimeout(() => setLinkCopied(false), 1800);
+    } catch {
+      // Closing the share sheet rejects too, so there's nothing to report.
+    }
   };
 
   const whatsappText = encodeURIComponent(
@@ -261,6 +279,19 @@ export function ProductDetailClient({
                 )}
               </>
             )}
+
+            <button
+              type="button"
+              onClick={handleShare}
+              className="w-full py-3.5 rounded-full border border-[#EDD8D7] bg-white hover:border-[#EC0D68] text-[#1A1617] text-sm font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            >
+              {linkCopied ? (
+                <Check className="w-4 h-4 text-[#EC0D68]" />
+              ) : (
+                <Share2 className="w-4 h-4 text-[#EC0D68]" />
+              )}
+              <span>{linkCopied ? t.product.linkCopied : t.product.share}</span>
+            </button>
           </div>
 
           {/* Specs & Shipping Note */}
