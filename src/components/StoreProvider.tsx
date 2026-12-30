@@ -167,6 +167,13 @@ export function StoreProvider({
 
   const clearCart = useCallback(() => {
     setCart([]);
+    // Save now, not in the effect: checkout may leave for WhatsApp right away,
+    // and coming back to a full bag invites a duplicate order.
+    try {
+      localStorage.setItem(CART_STORAGE_KEY, "[]");
+    } catch {
+      // ignore
+    }
   }, []);
 
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);

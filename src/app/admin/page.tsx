@@ -43,7 +43,10 @@ import {
 } from "@/lib/types";
 import { DEFAULT_EMPTY_SETTINGS } from "@/lib/store-defaults";
 import { ImageCropModal } from "@/components/admin/ImageCropModal";
-import { buildAdminOrderWhatsAppUrl } from "@/lib/whatsapp";
+import {
+  buildAdminOrderWhatsAppUrl,
+  isValidWhatsAppPhone,
+} from "@/lib/whatsapp";
 
 type AdminTab = "products" | "orders" | "settings";
 
@@ -87,6 +90,36 @@ function formatCountdown(seconds: number): string {
   const s = seconds % 60;
   return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
 }
+
+/** WhatsApp message that matches the order's current status. */
+const WHATSAPP_CURRENT_LABEL: Record<OrderStatus, { ar: string; en: string }> = {
+  new: { ar: "اطلبي من العميلة التأكيد", en: "Ask customer to confirm" },
+  confirmed: { ar: "إرسال رسالة التأكيد", en: "Send confirmation" },
+  shipped: { ar: "إرسال رسالة الشحن", en: "Send shipping update" },
+  delivered: { ar: "إرسال رسالة شكر", en: "Send thank-you" },
+  cancelled: { ar: "إرسال رسالة الإلغاء", en: "Send cancellation" },
+};
+
+/** One click that moves the order forward and opens the matching message. */
+const WHATSAPP_NEXT_STEP: Partial<
+  Record<OrderStatus, { status: OrderStatus; ar: string; en: string }>
+> = {
+  new: {
+    status: "confirmed",
+    ar: "تأكيد الطلب وإبلاغ العميلة",
+    en: "Confirm order & message",
+  },
+  confirmed: {
+    status: "shipped",
+    ar: "تم الشحن وإبلاغ العميلة",
+    en: "Mark shipped & message",
+  },
+  shipped: {
+    status: "delivered",
+    ar: "تم التوصيل وإبلاغ العميلة",
+    en: "Mark delivered & message",
+  },
+};
 
 export default function AdminPage() {
   const { locale, toggleLocale, refreshSettings, showToast } = useStore();
@@ -441,6 +474,10 @@ export default function AdminPage() {
       const data = await res.json();
       setOrders((prev) => prev.map((o) => (o.id === id ? data.order : o)));
       showToast(isAr ? "تم تحديث حالة الطلب" : "Order status updated");
+    } else {
+      showToast(
+        isAr ? "فشل تحديث حالة الطلب" : "Failed to update order status"
+      );
     }
   };
 
@@ -855,6 +892,22 @@ export default function AdminPage() {
         {/* ==================== TAB 2: ORDERS ==================== */}
         {!loadingData && activeTab === "orders" && (
           <div className="space-y-4">
+            {!isValidWhatsAppPhone(settingsForm.whatsapp_number) && (
+              <div className="rounded-2xl bg-amber-50 border border-amber-200 px-5 py-4 flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm text-amber-900">
+                  {isAr
+                    ? "رقم واتساب المتجر غير مضاف أو غير صحيح، فالعميلات مش هيقدروا يبعتوا طلباتهم على واتساب."
+                    : "The store's WhatsApp number is missing or invalid, so customers can't send you their orders on WhatsApp."}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab("settings")}
+                  className="px-4 py-2 rounded-full bg-[#1A1617] text-white text-xs font-bold cursor-pointer"
+                >
+                  {isAr ? "إضافة الرقم" : "Add number"}
+                </button>
+              </div>
+            )}
             {orders.length === 0 ? (
               <div className="rounded-3xl bg-white border border-[#EDD8D7] p-14 text-center space-y-2">
                 <Package className="w-10 h-10 text-[#EC0D68] mx-auto" />
@@ -869,7 +922,19 @@ export default function AdminPage() {
               </div>
             ) : (
               orders.map((order) => {
-                const whatsappUrl = buildAdminOrderWhatsAppUrl(order, locale);
+                // Write to the customer in the language they ordered in
+                const messageLocale = order.locale || locale;
+                const whatsappUrl = buildAdminOrderWhatsAppUrl(
+                  order,
+                  messageLocale
+                );
+                const nextStep = WHATSAPP_NEXT_STEP[order.status];
+                const nextStepUrl = nextStep
+                  ? buildAdminOrderWhatsAppUrl(
+                      { ...order, status: nextStep.status },
+                      messageLocale
+                    )
+                  : null;
                 return (
                 <div
                   key={order.id}
@@ -980,18 +1045,35 @@ export default function AdminPage() {
                       </div>
 
                       {whatsappUrl && (
-                        <div className="pt-1">
+                        <div className="pt-1 flex flex-wrap gap-2">
+                          {nextStep && nextStepUrl && (
+                            <a
+                              href={nextStepUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={() =>
+                                handleOrderStatusChange(
+                                  order.id,
+                                  nextStep.status
+                                )
+                              }
+                              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#25D366] hover:bg-[#1EBE5D] text-[#1A1617] text-xs font-bold transition-colors shadow-xs"
+                            >
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              <span>{isAr ? nextStep.ar : nextStep.en}</span>
+                            </a>
+                          )}
                           <a
                             href={whatsappUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#25D366] hover:bg-[#1EBE5D] text-white text-xs font-bold transition-colors shadow-xs"
+                            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white border border-[#25D366] hover:bg-[#E9FBF0] text-[#1A1617] text-xs font-bold transition-colors"
                           >
                             <MessageCircle className="w-3.5 h-3.5" />
                             <span>
                               {isAr
-                                ? "إرسال رسالة سريعة على واتساب"
-                                : "Quick WhatsApp Message"}
+                                ? WHATSAPP_CURRENT_LABEL[order.status].ar
+                                : WHATSAPP_CURRENT_LABEL[order.status].en}
                             </span>
                           </a>
                         </div>

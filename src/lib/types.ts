@@ -92,6 +92,8 @@ export interface Order {
   shipping_fee: number;
   total: number;
   status: OrderStatus;
+  /** Language the customer ordered in. Missing on orders placed before it was recorded. */
+  locale?: Locale;
   created_at: string;
 }
 

@@ -7,7 +7,11 @@ import { Locale, Order } from "./types";
  * "0020..." prefixes, spaces, dashes, and "+".
  */
 export function normalizeWhatsAppPhone(raw: string): string {
-  let digits = String(raw || "").replace(/[^\d]/g, "");
+  let digits = String(raw || "")
+    // Arabic (٠-٩) and Persian (۰-۹) keyboard digits -> 0-9
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .replace(/[^\d]/g, "");
   if (!digits) return "";
   if (digits.startsWith("00")) {
     digits = digits.slice(2);
@@ -17,8 +21,18 @@ export function normalizeWhatsAppPhone(raw: string): string {
     digits = `20${digits.slice(1)}`;
   } else if (/^1[0125]\d{8}$/.test(digits)) {
     digits = `20${digits}`;
+  } else if (/^2001[0125]\d{8}$/.test(digits)) {
+    // "+20 010..." — country code typed without dropping the leading zero
+    digits = `20${digits.slice(3)}`;
   }
   return digits;
+}
+
+/** True when the number can be opened as a WhatsApp chat (mobile, or full international). */
+export function isValidWhatsAppPhone(raw: string): boolean {
+  const digits = normalizeWhatsAppPhone(raw);
+  if (digits.startsWith("20")) return /^201[0125]\d{8}$/.test(digits);
+  return /^[1-9]\d{9,14}$/.test(digits);
 }
 
 function formatOrderItemsLines(order: Order, locale: Locale): string {
@@ -132,6 +146,7 @@ export function buildCustomerOrderWhatsAppUrl(
 /**
  * Builds the WhatsApp URL for the admin to message a customer directly from an order card
  * with a ready-made status update, full order items, prices, total, and delivery address.
+ * Pass `{ ...order, status }` to write the message for a status the order is about to move to.
  */
 export function buildAdminOrderWhatsAppUrl(
   order: Order,
