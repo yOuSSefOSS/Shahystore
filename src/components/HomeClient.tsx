@@ -14,12 +14,14 @@ import {
 import { Product } from "@/lib/types";
 import { useStore } from "./StoreProvider";
 import { CATEGORIES, dict } from "@/lib/i18n";
+import { getCoverageText } from "@/lib/shipping";
 import { ProductCard } from "./ProductCard";
 import { ShahyLogo } from "./ShahyLogo";
 
 export function HomeClient({ products }: { products: Product[] }) {
-  const { locale, settings } = useStore();
+  const { locale, settings, governorates } = useStore();
   const t = dict[locale];
+  const coverageText = getCoverageText(governorates, locale);
   const ArrowIcon = locale === "ar" ? ArrowLeft : ArrowRight;
 
   const heroTitle =
@@ -38,8 +40,8 @@ export function HomeClient({ products }: { products: Product[] }) {
 
   const trustHighlights =
     locale === "ar"
-      ? ["الدفع عند الاستلام", "إنستاباي", "توصيل لكل محافظات مصر"]
-      : ["Cash on Delivery", "InstaPay Accepted", "Delivery Across Egypt"];
+      ? ["الدفع عند الاستلام", "إنستاباي", coverageText]
+      : ["Cash on Delivery", "InstaPay Accepted", coverageText];
 
   return (
     <div className="overflow-hidden">
@@ -215,7 +217,7 @@ export function HomeClient({ products }: { products: Product[] }) {
               },
               {
                 icon: Truck,
-                title: t.home.promise2Title,
+                title: coverageText,
                 desc: t.home.promise2Desc,
               },
               {

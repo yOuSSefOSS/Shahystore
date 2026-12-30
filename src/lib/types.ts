@@ -44,7 +44,6 @@ export interface StoreSettings {
   instapay_name: string;
   instapay_instructions_ar: string;
   instapay_instructions_en: string;
-  shipping_fee: number;
   free_shipping_threshold: number | null;
   hero_image_url: string;
   hero_title_ar: string;
@@ -53,6 +52,18 @@ export interface StoreSettings {
   hero_subtitle_en: string;
   about_ar: string;
   about_en: string;
+}
+
+/** A place the store can deliver to, with its own fee and delivery time. */
+export interface Governorate {
+  code: string;
+  name_ar: string;
+  name_en: string;
+  zone: string;
+  fee: number;
+  eta_ar: string;
+  eta_en: string;
+  active: boolean;
 }
 
 export type PaymentMethod = "cod" | "instapay";
@@ -82,6 +93,8 @@ export interface Order {
   customer_name: string;
   customer_phone: string;
   governorate: string;
+  governorate_code: string;
+  city: string;
   address: string;
   notes: string;
   payment_method: PaymentMethod;

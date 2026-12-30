@@ -22,6 +22,7 @@ import {
   ShoppingBag,
   Star,
   Trash2,
+  Truck,
   X,
 } from "lucide-react";
 import { ShahyLogo } from "@/components/ShahyLogo";
@@ -43,12 +44,14 @@ import {
 } from "@/lib/types";
 import { DEFAULT_EMPTY_SETTINGS } from "@/lib/store-defaults";
 import { ImageCropModal } from "@/components/admin/ImageCropModal";
+import { ShippingManager } from "@/components/admin/ShippingManager";
+import { formatOrderLocation } from "@/lib/shipping";
 import {
   buildAdminOrderWhatsAppUrl,
   isValidWhatsAppPhone,
 } from "@/lib/whatsapp";
 
-type AdminTab = "products" | "orders" | "settings";
+type AdminTab = "products" | "orders" | "shipping" | "settings";
 
 interface ProductFormState {
   id?: string;
@@ -703,7 +706,7 @@ export default function AdminPage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-6 space-y-6">
         {/* Simple Navigation Tabs */}
         <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="inline-flex p-1 rounded-2xl bg-white border border-[#EDD8D7] shadow-xs">
+          <div className="inline-flex flex-wrap p-1 rounded-2xl bg-white border border-[#EDD8D7] shadow-xs">
             {[
               {
                 id: "products" as AdminTab,
@@ -718,6 +721,11 @@ export default function AdminPage() {
                 label: isAr
                   ? `الطلبات (${orders.length})`
                   : `Orders (${orders.length})`,
+              },
+              {
+                id: "shipping" as AdminTab,
+                icon: Truck,
+                label: isAr ? "الشحن" : "Shipping",
               },
               {
                 id: "settings" as AdminTab,
@@ -1018,7 +1026,7 @@ export default function AdminPage() {
                           </span>
                         </p>
                         <p className="text-xs text-[#52464A]">
-                          {order.governorate} — {order.address}
+                          {formatOrderLocation(order)} — {order.address}
                         </p>
                         {order.notes && (
                           <p className="text-xs text-[#6C6064]">
@@ -1122,6 +1130,9 @@ export default function AdminPage() {
             )}
           </div>
         )}
+
+        {/* ==================== SHIPPING ZONES ==================== */}
+        {!loadingData && activeTab === "shipping" && <ShippingManager />}
 
         {/* ==================== TAB 3: STORE SETTINGS ==================== */}
         {!loadingData && activeTab === "settings" && (
@@ -1264,23 +1275,6 @@ export default function AdminPage() {
                     value={settingsForm.instapay_name}
                     onChange={(e) =>
                       setSettingsForm({ ...settingsForm, instapay_name: e.target.value })
-                    }
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#EDD8D7] text-sm outline-none focus:border-[#EC0D68]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold mb-1">
-                    {isAr ? "مصاريف الشحن (ج.م)" : "Shipping Fee (EGP)"}
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    value={settingsForm.shipping_fee}
-                    onChange={(e) =>
-                      setSettingsForm({
-                        ...settingsForm,
-                        shipping_fee: Number(e.target.value || 0),
-                      })
                     }
                     className="w-full px-3.5 py-2.5 rounded-xl border border-[#EDD8D7] text-sm outline-none focus:border-[#EC0D68]"
                   />

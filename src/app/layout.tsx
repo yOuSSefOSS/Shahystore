@@ -4,7 +4,7 @@ import { StoreProvider } from "@/components/StoreProvider";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { CartDrawer } from "@/components/CartDrawer";
-import { getStoreSettings } from "@/lib/store-data";
+import { getGovernorates, getStoreSettings } from "@/lib/store-data";
 
 export const metadata: Metadata = {
   title: "Shahy Bags Store | Curated Handbags",
@@ -22,7 +22,10 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const settings = await getStoreSettings();
+  const [settings, governorates] = await Promise.all([
+    getStoreSettings(),
+    getGovernorates(),
+  ]);
 
   return (
     <html lang="en" dir="ltr" suppressHydrationWarning>
@@ -42,7 +45,10 @@ export default async function RootLayout({
         className="min-h-screen flex flex-col bg-[#FFFDFC] text-[#1A1617]"
         suppressHydrationWarning
       >
-        <StoreProvider initialSettings={settings}>
+        <StoreProvider
+          initialSettings={settings}
+          initialGovernorates={governorates.filter((g) => g.active)}
+        >
           <Navbar />
           <main className="flex-1">{children}</main>
           <Footer />

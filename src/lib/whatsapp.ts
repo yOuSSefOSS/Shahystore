@@ -1,4 +1,5 @@
 import { formatPrice, getOrderStatusLabel } from "./i18n";
+import { formatOrderLocation } from "./shipping";
 import { Locale, Order } from "./types";
 
 /**
@@ -110,7 +111,7 @@ export function buildCustomerOrderWhatsAppUrl(
             : []),
           ``,
           `عنوان التوصيل:`,
-          `${order.governorate} - ${order.address}`,
+          `${formatOrderLocation(order)} - ${order.address}`,
           ...(order.notes ? [`ملاحظات: ${order.notes}`] : []),
         ]
       : [
@@ -136,7 +137,7 @@ export function buildCustomerOrderWhatsAppUrl(
             : []),
           ``,
           `Delivery Location:`,
-          `${order.governorate} - ${order.address}`,
+          `${formatOrderLocation(order)} - ${order.address}`,
           ...(order.notes ? [`Notes: ${order.notes}`] : []),
         ];
 
@@ -196,7 +197,7 @@ export function buildAdminOrderWhatsAppUrl(
             ? [`مرجع إنستاباي: ${order.instapay_reference}`]
             : []),
           ``,
-          `عنوان التوصيل: ${order.governorate} - ${order.address}`,
+          `عنوان التوصيل: ${formatOrderLocation(order)} - ${order.address}`,
           ...(order.notes ? [`ملاحظات: ${order.notes}`] : []),
           ``,
           closingAr[order.status],
@@ -217,7 +218,7 @@ export function buildAdminOrderWhatsAppUrl(
             ? [`InstaPay Ref: ${order.instapay_reference}`]
             : []),
           ``,
-          `Delivery Location: ${order.governorate} - ${order.address}`,
+          `Delivery Location: ${formatOrderLocation(order)} - ${order.address}`,
           ...(order.notes ? [`Notes: ${order.notes}`] : []),
           ``,
           closingEn[order.status],

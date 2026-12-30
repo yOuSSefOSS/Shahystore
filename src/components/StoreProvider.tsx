@@ -7,7 +7,7 @@ import React, {
   useEffect,
   useState,
 } from "react";
-import { CartItem, Locale, Product, ProductColor, StoreSettings } from "@/lib/types";
+import { CartItem, Governorate, Locale, Product, ProductColor, StoreSettings } from "@/lib/types";
 import { DEFAULT_EMPTY_SETTINGS } from "@/lib/store-defaults";
 
 interface StoreContextValue {
@@ -25,6 +25,9 @@ interface StoreContextValue {
   clearCart: () => void;
   settings: StoreSettings;
   refreshSettings: () => Promise<void>;
+  /** Places the store currently delivers to. */
+  governorates: Governorate[];
+  refreshGovernorates: () => Promise<void>;
   toast: string | null;
   showToast: (msg: string) => void;
 }
@@ -37,9 +40,11 @@ const LOCALE_STORAGE_KEY = "shahy_locale_v2";
 export function StoreProvider({
   children,
   initialSettings,
+  initialGovernorates = [],
 }: {
   children: React.ReactNode;
   initialSettings?: StoreSettings;
+  initialGovernorates?: Governorate[];
 }) {
   const [locale, setLocaleState] = useState<Locale>("en");
   const [cart, setCart] = useState<CartItem[]>([]);
@@ -47,6 +52,8 @@ export function StoreProvider({
   const [settings, setSettings] = useState<StoreSettings>(
     initialSettings || DEFAULT_EMPTY_SETTINGS
   );
+  const [governorates, setGovernorates] =
+    useState<Governorate[]>(initialGovernorates);
   const [toast, setToast] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
 
@@ -101,6 +108,18 @@ export function StoreProvider({
       if (res.ok) {
         const data = await res.json();
         if (data.settings) setSettings(data.settings);
+      }
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const refreshGovernorates = useCallback(async () => {
+    try {
+      const res = await fetch("/api/shipping", { cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.governorates)) setGovernorates(data.governorates);
       }
     } catch {
       // ignore
@@ -199,6 +218,8 @@ export function StoreProvider({
         clearCart,
         settings,
         refreshSettings,
+        governorates,
+        refreshGovernorates,
         toast,
         showToast,
       }}
