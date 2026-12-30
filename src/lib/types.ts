@@ -110,6 +110,23 @@ export interface Order {
   created_at: string;
 }
 
+export type ReviewStatus = "pending" | "approved" | "hidden";
+
+/** A customer's review of a bag they received. Shown only once approved. */
+export interface Review {
+  id: string;
+  product_id: string;
+  product_name_ar: string;
+  product_name_en: string;
+  order_number: string;
+  name: string;
+  rating: number;
+  comment: string;
+  photos: string[];
+  status: ReviewStatus;
+  created_at: string;
+}
+
 export interface CartItem {
   key: string; // productId + color hex
   productId: string;

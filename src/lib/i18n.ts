@@ -113,6 +113,51 @@ export const dict = {
       relatedTitle: "شنط أخرى قد تعجبك",
       imagePlaceholder: "صورة المنتج",
     },
+    reviews: {
+      title: "آراء العميلات",
+      empty: "لسه مفيش تقييمات. لو الشنطة دي عندك، كوني أول واحدة تقول رأيها.",
+      write: "اكتبي تقييمك",
+      count: (n: number) =>
+        n === 1
+          ? "تقييم واحد"
+          : n === 2
+          ? "تقييمان"
+          : n <= 10
+          ? `${n} تقييمات`
+          : `${n} تقييم`,
+      averageLabel: (avg: string) => `متوسط التقييم ${avg} من 5`,
+      starsLabel: (n: number) => `${n} من 5 نجوم`,
+      photoAlt: (name: string, n: number) => `صورة ${n} من ${name}`,
+      closePhoto: "إغلاق الصورة",
+      verified: "مشترية مؤكدة",
+      yourRating: "تقييمك",
+      comment: "رأيك في الشنطة",
+      commentPh: "الخامة، المقاس، اللون في الحقيقة...",
+      photos: (max: number) => `صور للشنطة (اختياري، لحد ${max})`,
+      addPhotos: "إضافة صور",
+      removePhoto: "حذف الصورة",
+      name: "الاسم اللي هيظهر",
+      orderNumber: "رقم الطلب",
+      phone: "الموبايل اللي طلبتي بيه",
+      privacy:
+        "بنستخدم رقم الطلب والموبايل بس عشان نتأكد إنك اشتريتي الشنطة، ومش بيظهروا لحد.",
+      submit: "إرسال التقييم",
+      submitting: "جاري الإرسال...",
+      sentTitle: "شكراً على تقييمك!",
+      sentSub: "فريق شاهي هيراجعه وبعدها هيظهر هنا.",
+      errors: {
+        rating: "اختاري عدد النجوم الأول.",
+        missing: "من فضلك املي كل الخانات المطلوبة.",
+        photo: "الصورة دي مش راضية تتفتح. جربي صورة تانية.",
+        orderNotFound:
+          "مش لاقيين طلب بالرقم والموبايل دول. راجعيهم من رسالة تأكيد الطلب.",
+        notInOrder: "الطلب ده مفيهوش الشنطة دي. افتحي صفحة الشنطة اللي اشتريتيها.",
+        notDelivered:
+          "تقدري تقيّمي الشنطة بعد ما الطلب يتسجل إنه اتوصّل. لو وصلك فعلاً، كلمينا.",
+        alreadyReviewed: "إنتي قيّمتي الشنطة دي من الطلب ده قبل كده. شكراً ليكي!",
+        failed: "حصلت مشكلة ومقدرناش نبعت التقييم. جربي تاني.",
+      },
+    },
     cart: {
       title: "سلة التسوق",
       empty: "سلة التسوق فارغة حالياً",
@@ -246,6 +291,44 @@ export const dict = {
       shippingInfo: "Cash on Delivery or InstaPay",
       relatedTitle: "You May Also Love",
       imagePlaceholder: "Product Photo",
+    },
+    reviews: {
+      title: "Customer Reviews",
+      empty: "No reviews yet. If you own this bag, be the first to share what you think.",
+      write: "Write a Review",
+      count: (n: number) => `${n} ${n === 1 ? "review" : "reviews"}`,
+      averageLabel: (avg: string) => `Average rating ${avg} out of 5`,
+      starsLabel: (n: number) => `${n} out of 5 stars`,
+      photoAlt: (name: string, n: number) => `Photo ${n} from ${name}`,
+      closePhoto: "Close photo",
+      verified: "Verified buyer",
+      yourRating: "Your rating",
+      comment: "What do you think of the bag?",
+      commentPh: "The material, the size, the color in real life...",
+      photos: (max: number) => `Photos of your bag (optional, up to ${max})`,
+      addPhotos: "Add photos",
+      removePhoto: "Remove photo",
+      name: "Name to show",
+      orderNumber: "Order number",
+      phone: "Mobile number you ordered with",
+      privacy:
+        "We only use your order and mobile number to check that you bought this bag. Nobody else sees them.",
+      submit: "Send Review",
+      submitting: "Sending...",
+      sentTitle: "Thank you for your review!",
+      sentSub: "The Shahy team will check it, then it will appear here.",
+      errors: {
+        rating: "Please choose a star rating first.",
+        missing: "Please fill in all the required fields.",
+        photo: "We couldn't open that photo. Please try another one.",
+        orderNotFound:
+          "We couldn't find an order with that number and mobile. Check them in your order confirmation message.",
+        notInOrder: "This bag isn't in that order. Open the page of the bag you bought.",
+        notDelivered:
+          "You can review the bag once your order is marked as delivered. If you already have it, message us.",
+        alreadyReviewed: "You already reviewed this bag from that order. Thank you!",
+        failed: "Something went wrong and your review wasn't sent. Please try again.",
+      },
     },
     cart: {
       title: "Shopping Bag",

@@ -7,7 +7,14 @@ import {
   DEFAULT_GOVERNORATES,
   GovernorateUpdate,
 } from "./shipping";
-import { Governorate, Order, OrderStatus, Product, StoreSettings } from "./types";
+import {
+  Governorate,
+  Order,
+  OrderStatus,
+  Product,
+  Review,
+  StoreSettings,
+} from "./types";
 
 const LOCAL_DATA_DIR = path.join(process.cwd(), ".local-data");
 const LOCAL_DB_FILE = path.join(LOCAL_DATA_DIR, "store-db.json");
@@ -18,6 +25,7 @@ interface LocalDatabase {
   orders: Order[];
   settings: StoreSettings;
   shipping?: GovernorateUpdate[];
+  reviews: Review[];
 }
 
 export const DEFAULT_EMPTY_SETTINGS: StoreSettings = {
@@ -135,13 +143,14 @@ const SEED_DEMO_PRODUCTS: Product[] = [
   },
 ];
 
-function readLocalDb(): LocalDatabase {
+export function readLocalDb(): LocalDatabase {
   try {
     if (!fs.existsSync(LOCAL_DB_FILE)) {
       const initial: LocalDatabase = {
         products: SEED_DEMO_PRODUCTS,
         orders: [],
         settings: DEFAULT_EMPTY_SETTINGS,
+        reviews: [],
       };
       writeLocalDb(initial);
       return initial;
@@ -152,17 +161,19 @@ function readLocalDb(): LocalDatabase {
       orders: Array.isArray(raw.orders) ? raw.orders : [],
       settings: { ...DEFAULT_EMPTY_SETTINGS, ...(raw.settings || {}) },
       shipping: Array.isArray(raw.shipping) ? raw.shipping : [],
+      reviews: Array.isArray(raw.reviews) ? raw.reviews : [],
     };
   } catch {
     return {
       products: SEED_DEMO_PRODUCTS,
       orders: [],
       settings: DEFAULT_EMPTY_SETTINGS,
+      reviews: [],
     };
   }
 }
 
-function writeLocalDb(db: LocalDatabase): void {
+export function writeLocalDb(db: LocalDatabase): void {
   if (process.env.VERCEL) {
     throw new Error(
       "Database not connected on Vercel. Please check FIREBASE_SERVICE_ACCOUNT_JSON in Vercel Environment Variables."
@@ -202,7 +213,7 @@ function toProduct(id: string, data: FirebaseFirestore.DocumentData): Product {
   };
 }
 
-function toOrder(id: string, data: FirebaseFirestore.DocumentData): Order {
+export function toOrder(id: string, data: FirebaseFirestore.DocumentData): Order {
   return {
     id,
     order_number: data.order_number || "",
@@ -486,7 +497,7 @@ export async function deleteOrder(id: string): Promise<boolean> {
 export async function uploadStoreImage(
   buffer: Buffer,
   contentType: string,
-  folder: "products" | "hero" | "receipts"
+  folder: "products" | "hero" | "receipts" | "reviews"
 ): Promise<string> {
   const extMap: Record<string, string> = {
     "image/jpeg": "jpg",
@@ -516,4 +527,23 @@ export async function uploadStoreImage(
   const localFileName = path.basename(fileName);
   fs.writeFileSync(path.join(targetDir, localFileName), buffer);
   return `/uploads/${folder}/${localFileName}`;
+}
+
+/** Best effort: a photo that can't be deleted shouldn't fail the action that dropped it. */
+export async function deleteStoreImages(urls: string[]): Promise<void> {
+  if (urls.length === 0) return;
+  try {
+    if (isBlobConfigured()) {
+      const { del } = await import("@vercel/blob");
+      await del(
+        urls.map((url) => new URL(url, "https://store.invalid").searchParams.get("pathname")!)
+      );
+      return;
+    }
+    for (const url of urls) {
+      fs.rmSync(path.join(process.cwd(), "public", url), { force: true });
+    }
+  } catch (err) {
+    console.error("[media] Failed to delete images:", err);
+  }
 }

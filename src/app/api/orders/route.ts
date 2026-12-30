@@ -11,6 +11,7 @@ import {
   updateOrderStatus,
 } from "@/lib/store-data";
 import { getShippingFee } from "@/lib/shipping";
+import { cleanText } from "@/lib/text";
 import { isValidWhatsAppPhone } from "@/lib/whatsapp";
 import { Locale, OrderItem, OrderStatus, PaymentMethod } from "@/lib/types";
 
@@ -18,14 +19,6 @@ const MAX_ORDER_ITEMS = 50;
 const MAX_QTY_PER_ITEM = 10;
 const SAFE_RECEIPT_URL =
   /^(\/api\/media\?pathname=receipts(%2F|\/)[a-zA-Z0-9._-]+|\/uploads\/receipts\/[a-zA-Z0-9._-]+)$/;
-
-/** Trims and caps text without leaving half of an emoji, which breaks WhatsApp links. */
-function cleanText(value: unknown, maxLength: number): string {
-  return String(value || "")
-    .trim()
-    .slice(0, maxLength)
-    .replace(/\p{Surrogate}/gu, "");
-}
 
 export async function GET() {
   if (!(await isAdminAuthenticated())) {
