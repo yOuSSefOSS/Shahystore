@@ -11,7 +11,7 @@ import {
   Smartphone,
   Upload,
 } from "lucide-react";
-import { useStore } from "@/components/StoreProvider";
+import { LEFT_FOR_WHATSAPP_KEY, useStore } from "@/components/StoreProvider";
 import { dict, formatPrice } from "@/lib/i18n";
 import {
   formatOrderLocation,
@@ -26,8 +26,6 @@ import {
 } from "@/lib/whatsapp";
 
 const LAST_ORDER_KEY = "shahy_last_order_v1";
-/** Set when this tab itself went to WhatsApp, so the bag is emptied on return. */
-const LEFT_FOR_WHATSAPP_KEY = "shahy_left_for_whatsapp";
 
 /** Keeps the finished order for this tab, so coming back from WhatsApp still shows it. */
 function rememberOrder(order: Order | null) {
@@ -78,14 +76,10 @@ export default function CheckoutPage() {
     try {
       const saved = sessionStorage.getItem(LAST_ORDER_KEY);
       if (saved) setCompletedOrder(JSON.parse(saved));
-      if (sessionStorage.getItem(LEFT_FOR_WHATSAPP_KEY)) {
-        sessionStorage.removeItem(LEFT_FOR_WHATSAPP_KEY);
-        clearCart();
-      }
     } catch {
       // ignore storage errors
     }
-  }, [clearCart]);
+  }, []);
 
   // A restored order gives way once the customer starts a new bag.
   const showCompleted = completedOrder !== null && cart.length === 0;

@@ -36,6 +36,17 @@ export function isValidWhatsAppPhone(raw: string): boolean {
   return /^[1-9]\d{9,14}$/.test(digits);
 }
 
+function buildWhatsAppUrl(phone: string, lines: string[]): string {
+  // Half an emoji (e.g. from a cut-off name) would make encodeURIComponent throw
+  const text = lines
+    .join("\n")
+    .replace(
+      /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g,
+      ""
+    );
+  return `https://wa.me/${phone}?text=${encodeURIComponent(text)}`;
+}
+
 function formatOrderItemsLines(order: Order, locale: Locale): string {
   return order.items
     .map((item, idx) => {
@@ -77,8 +88,8 @@ export function buildCustomerOrderWhatsAppUrl(
   order: Order,
   locale: Locale
 ): string | null {
+  if (!isValidWhatsAppPhone(storeWhatsappRaw)) return null;
   const phone = normalizeWhatsAppPhone(storeWhatsappRaw);
-  if (!phone) return null;
 
   const itemsText = formatOrderItemsLines(order, locale);
   const payment = formatPaymentLabel(order, locale);
@@ -141,7 +152,7 @@ export function buildCustomerOrderWhatsAppUrl(
           ...(order.notes ? [`Notes: ${order.notes}`] : []),
         ];
 
-  return `https://wa.me/${phone}?text=${encodeURIComponent(lines.join("\n"))}`;
+  return buildWhatsAppUrl(phone, lines);
 }
 
 /**
@@ -224,5 +235,5 @@ export function buildAdminOrderWhatsAppUrl(
           closingEn[order.status],
         ];
 
-  return `https://wa.me/${phone}?text=${encodeURIComponent(lines.join("\n"))}`;
+  return buildWhatsAppUrl(phone, lines);
 }

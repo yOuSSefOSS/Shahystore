@@ -467,13 +467,16 @@ export default function AdminPage() {
 
   // ---------------- ORDERS & SETTINGS ACTIONS ----------------
 
-  const handleOrderStatusChange = async (id: string, status: OrderStatus) => {
+  const handleOrderStatusChange = async (
+    id: string,
+    status: OrderStatus
+  ): Promise<boolean> => {
     const res = await fetch("/api/orders", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ id, status }),
-    });
-    if (res.ok) {
+    }).catch(() => null);
+    if (res?.ok) {
       const data = await res.json();
       setOrders((prev) => prev.map((o) => (o.id === id ? data.order : o)));
       showToast(isAr ? "تم تحديث حالة الطلب" : "Order status updated");
@@ -481,6 +484,23 @@ export default function AdminPage() {
       showToast(
         isAr ? "فشل تحديث حالة الطلب" : "Failed to update order status"
       );
+    }
+    return Boolean(res?.ok);
+  };
+
+  /** Moves the order forward, then opens the matching message only if that worked. */
+  const handleNextStep = async (
+    id: string,
+    status: OrderStatus,
+    whatsappUrl: string
+  ) => {
+    // Opened before the request: browsers block windows opened later
+    const win = window.open("", "_blank");
+    if (win) win.opener = null;
+    if (await handleOrderStatusChange(id, status)) {
+      if (win) win.location.href = whatsappUrl;
+    } else {
+      win?.close();
     }
   };
 
@@ -1055,21 +1075,20 @@ export default function AdminPage() {
                       {whatsappUrl && (
                         <div className="pt-1 flex flex-wrap gap-2">
                           {nextStep && nextStepUrl && (
-                            <a
-                              href={nextStepUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
+                            <button
+                              type="button"
                               onClick={() =>
-                                handleOrderStatusChange(
+                                handleNextStep(
                                   order.id,
-                                  nextStep.status
+                                  nextStep.status,
+                                  nextStepUrl
                                 )
                               }
-                              className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#25D366] hover:bg-[#1EBE5D] text-[#1A1617] text-xs font-bold transition-colors shadow-xs"
+                              className="cursor-pointer inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#25D366] hover:bg-[#1EBE5D] text-[#1A1617] text-xs font-bold transition-colors shadow-xs"
                             >
                               <CheckCircle2 className="w-3.5 h-3.5" />
                               <span>{isAr ? nextStep.ar : nextStep.en}</span>
-                            </a>
+                            </button>
                           )}
                           <a
                             href={whatsappUrl}
