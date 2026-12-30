@@ -93,8 +93,7 @@ html[dir="rtl"] .eyebrow {
 }
 
 /* Homepage hero: categories hang from a shop rail */
-.rail-hero,
-.color-hero {
+.rail-hero {
   min-height: calc(100svh - 56px);
 }
 .rail-item {
@@ -110,11 +109,6 @@ html[dir="rtl"] .eyebrow {
 }
 .rail-scroller::-webkit-scrollbar {
   display: none;
-}
-.color-bag path,
-.color-bag rect,
-.color-bag circle {
-  transition: fill 0.7s, stroke 0.7s;
 }
 @media (prefers-reduced-motion: no-preference) {
   .rail-track {

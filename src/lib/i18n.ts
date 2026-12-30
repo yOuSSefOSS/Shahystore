@@ -66,12 +66,8 @@ export const dict = {
       exploreCollection: "تصفحي الكولكشن",
     },
     home: {
-      categoriesEyebrow: "الأقسام",
-      categoriesTitle: "اختاري الستايل المناسب ليكي",
-      featuredEyebrow: "الأكثر طلباً",
       featuredTitle: "مختارات شاهي",
       viewAll: "عرض كل الشنط",
-      storyEyebrow: "هوية شاهي",
       storyTitle: "شنطة تعبر عنك في كل لحظة",
       defaultStory:
         "في شاهي باجز ستور بنؤمن إن الشنطة مش مجرد إكسسوار، دي القطعة اللي بتكمل حضورك وثقتك. كل تصميم بنختاره بعناية عشان يجمع بين الشياكة العملية، الجودة العالية، واللمسة العصرية اللي بتحبيها.",
@@ -80,11 +76,7 @@ export const dict = {
       promise2Desc: "شحن سريع وآمن لحد باب بيتك.",
       promise3Title: "دفع مرن وآمن",
       promise3Desc: "اختاري بين الدفع عند الاستلام أو التحويل عبر إنستاباي.",
-      ctaTitle: "جاهزة تلاقي شنطتك الجديدة؟",
-      ctaDesc: "تصفحي أحدث الموديلات المتوفرة دلوقتي قبل نفاد الكمية.",
-      ctaButton: "ادخلي المتجر",
       noProductsYet: "المجموعة الجديدة قريباً جداً",
-      noProductsSub: "يمكن لصاحبة المتجر إضافة الصور والمنتجات بسهولة من لوحة التحكم.",
     },
     shop: {
       title: "كل الشنط",
@@ -208,12 +200,8 @@ export const dict = {
       exploreCollection: "Explore Collection",
     },
     home: {
-      categoriesEyebrow: "CATEGORIES",
-      categoriesTitle: "Find Your Signature Silhouette",
-      featuredEyebrow: "MOST LOVED",
       featuredTitle: "Shahy Curated Picks",
       viewAll: "View All Bags",
-      storyEyebrow: "THE SHAHY IDENTITY",
       storyTitle: "A Bag That Speaks Before You Do",
       defaultStory:
         "At Shahy Bags Store, we believe a handbag is more than an accessory — it is the finishing signature of your presence. Every piece is selected for effortless elegance, lasting craft, and modern femininity.",
@@ -222,11 +210,7 @@ export const dict = {
       promise2Desc: "Fast, reliable shipping to your door.",
       promise3Title: "Flexible Payments",
       promise3Desc: "Pay Cash on Delivery or seamlessly via InstaPay.",
-      ctaTitle: "Ready to Meet Your Next Favorite Bag?",
-      ctaDesc: "Explore the latest arrivals before they sell out.",
-      ctaButton: "Enter the Shop",
       noProductsYet: "New Collection Arriving Soon",
-      noProductsSub: "The store owner can upload photos and products easily from the Admin Panel.",
     },
     shop: {
       title: "All Bags",

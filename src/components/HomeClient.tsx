@@ -8,15 +8,8 @@ import { dict } from "@/lib/i18n";
 import { getCoverageText } from "@/lib/shipping";
 import { ProductCard } from "./ProductCard";
 import { RailHero } from "./home/RailHero";
-import { ColorHero } from "./home/ColorHero";
 
-export function HomeClient({
-  products,
-  look = "rail",
-}: {
-  products: Product[];
-  look?: "rail" | "color";
-}) {
+export function HomeClient({ products }: { products: Product[] }) {
   const { locale, settings, governorates } = useStore();
   const t = dict[locale];
   const coverageText = getCoverageText(governorates, locale);
@@ -49,19 +42,9 @@ export function HomeClient({
     { title: t.home.promise3Title, desc: t.home.promise3Desc },
   ];
 
-  const heroProps = {
-    title: heroTitle,
-    subtitle: heroSubtitle,
-    cta: t.hero.shopNow,
-  };
-
   return (
     <div className="overflow-hidden">
-      {look === "color" ? (
-        <ColorHero {...heroProps} products={products} />
-      ) : (
-        <RailHero {...heroProps} />
-      )}
+      <RailHero title={heroTitle} subtitle={heroSubtitle} cta={t.hero.shopNow} />
 
       <section id="featured" className="max-w-7xl mx-auto px-4 sm:px-6 pt-16 lg:pt-24">
         <div className="flex items-baseline justify-between gap-4 mb-8">
