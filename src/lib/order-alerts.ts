@@ -10,7 +10,7 @@ import {
 } from "./whatsapp";
 
 const MAX_ITEMS_SHOWN = 15;
-const MAX_RETRY_WAIT_SECONDS = 10;
+const MAX_RETRY_WAIT_SECONDS = 35;
 
 /**
  * Address of the live site. It must not come from the request, whose Host header
@@ -56,10 +56,24 @@ async function sendToTeam(
   } catch (err) {
     if (!(err instanceof TelegramError)) throw err;
     if (err.migratedChatId) {
-      await updateAlertSettings({ telegram_chat_id: err.migratedChatId });
+      const saved = await updateAlertSettings(
+        { telegram_chat_id: err.migratedChatId },
+        { telegram_chat_id: chatId }
+      );
+      // Unless another alert already saved the same move, the admin has just
+      // disconnected or changed the group, so nothing more may go to this one
+      if (
+        !saved &&
+        (await getAlertSettings()).telegram_chat_id !== err.migratedChatId
+      ) {
+        return;
+      }
       await sendTelegramMessage(err.migratedChatId, text, button);
-    } else if (err.temporary) {
-      const wait = Math.min(err.retryAfterSeconds ?? 1, MAX_RETRY_WAIT_SECONDS);
+    } else if (
+      err.temporary &&
+      (err.retryAfterSeconds ?? 0) <= MAX_RETRY_WAIT_SECONDS
+    ) {
+      const wait = err.retryAfterSeconds ?? 1;
       await new Promise((resolve) => setTimeout(resolve, wait * 1000));
       await sendTelegramMessage(chatId, text, button);
     } else {
@@ -73,6 +87,7 @@ async function sendAndRecord(
   text: string,
   button?: { text: string; url: string }
 ): Promise<void> {
+  const { last_error_at } = await getAlertSettings();
   try {
     await sendToTeam(text, button);
   } catch (err) {
@@ -83,8 +98,9 @@ async function sendAndRecord(
     });
     throw err;
   }
-  if ((await getAlertSettings()).last_error) {
-    await updateAlertSettings({ last_error: "", last_error_at: "" });
+  // Keep an error that another alert recorded while this one was being sent
+  if (last_error_at) {
+    await updateAlertSettings({ last_error: "", last_error_at: "" }, { last_error_at });
   }
 }
 

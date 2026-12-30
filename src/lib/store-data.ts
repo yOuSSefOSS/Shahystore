@@ -381,16 +381,34 @@ export async function getAlertSettings(): Promise<AlertSettings> {
   return { ...EMPTY_ALERT_SETTINGS, ...readLocalDb().alerts };
 }
 
+/**
+ * Saves the updates. With `onlyIf`, saves only while the stored values still
+ * match it, and returns false when something else changed them first.
+ */
 export async function updateAlertSettings(
-  updates: Partial<AlertSettings>
-): Promise<void> {
+  updates: Partial<AlertSettings>,
+  onlyIf: Partial<AlertSettings> = {}
+): Promise<boolean> {
+  const matches = (saved: Partial<AlertSettings> | undefined) => {
+    const current = { ...EMPTY_ALERT_SETTINGS, ...saved };
+    return (Object.keys(onlyIf) as (keyof AlertSettings)[]).every(
+      (key) => current[key] === onlyIf[key]
+    );
+  };
+
   const db = getDb();
   if (db) {
-    await db.collection("settings").doc("alerts").set(updates, { merge: true });
-    return;
+    const ref = db.collection("settings").doc("alerts");
+    return db.runTransaction(async (tx) => {
+      if (!matches((await tx.get(ref)).data())) return false;
+      tx.set(ref, updates, { merge: true });
+      return true;
+    });
   }
   const local = readLocalDb();
+  if (!matches(local.alerts)) return false;
   writeLocalDb({ ...local, alerts: { ...local.alerts, ...updates } });
+  return true;
 }
 
 // ---------------- SHIPPING ZONES ----------------

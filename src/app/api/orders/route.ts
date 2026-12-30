@@ -15,6 +15,9 @@ import { getShippingFee } from "@/lib/shipping";
 import { isValidWhatsAppPhone } from "@/lib/whatsapp";
 import { Locale, OrderItem, OrderStatus, PaymentMethod } from "@/lib/types";
 
+// Leaves the order alert time for two tries and the wait between them
+export const maxDuration = 60;
+
 const MAX_ORDER_ITEMS = 50;
 const MAX_QTY_PER_ITEM = 10;
 const SAFE_RECEIPT_URL =
