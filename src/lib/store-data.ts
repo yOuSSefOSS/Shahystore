@@ -13,6 +13,7 @@ import {
   Order,
   OrderStatus,
   Product,
+  Review,
   StoreSettings,
 } from "./types";
 
@@ -25,6 +26,7 @@ interface LocalDatabase {
   orders: Order[];
   settings: StoreSettings;
   shipping?: GovernorateUpdate[];
+  reviews: Review[];
   alerts?: Partial<AlertSettings>;
 }
 
@@ -143,13 +145,14 @@ const SEED_DEMO_PRODUCTS: Product[] = [
   },
 ];
 
-function readLocalDb(): LocalDatabase {
+export function readLocalDb(): LocalDatabase {
   try {
     if (!fs.existsSync(LOCAL_DB_FILE)) {
       const initial: LocalDatabase = {
         products: SEED_DEMO_PRODUCTS,
         orders: [],
         settings: DEFAULT_EMPTY_SETTINGS,
+        reviews: [],
       };
       writeLocalDb(initial);
       return initial;
@@ -160,6 +163,7 @@ function readLocalDb(): LocalDatabase {
       orders: Array.isArray(raw.orders) ? raw.orders : [],
       settings: { ...DEFAULT_EMPTY_SETTINGS, ...(raw.settings || {}) },
       shipping: Array.isArray(raw.shipping) ? raw.shipping : [],
+      reviews: Array.isArray(raw.reviews) ? raw.reviews : [],
       alerts: raw.alerts || {},
     };
   } catch {
@@ -167,11 +171,12 @@ function readLocalDb(): LocalDatabase {
       products: SEED_DEMO_PRODUCTS,
       orders: [],
       settings: DEFAULT_EMPTY_SETTINGS,
+      reviews: [],
     };
   }
 }
 
-function writeLocalDb(db: LocalDatabase): void {
+export function writeLocalDb(db: LocalDatabase): void {
   if (process.env.VERCEL) {
     throw new Error(
       "Database not connected on Vercel. Please check FIREBASE_SERVICE_ACCOUNT_JSON in Vercel Environment Variables."
@@ -556,7 +561,7 @@ export async function deleteOrder(id: string): Promise<boolean> {
 export async function uploadStoreImage(
   buffer: Buffer,
   contentType: string,
-  folder: "products" | "hero" | "receipts"
+  folder: "products" | "hero" | "receipts" | "reviews"
 ): Promise<string> {
   const extMap: Record<string, string> = {
     "image/jpeg": "jpg",
@@ -586,4 +591,18 @@ export async function uploadStoreImage(
   const localFileName = path.basename(fileName);
   fs.writeFileSync(path.join(targetDir, localFileName), buffer);
   return `/uploads/${folder}/${localFileName}`;
+}
+
+export async function deleteStoreImages(urls: string[]): Promise<void> {
+  if (urls.length === 0) return;
+  if (isBlobConfigured()) {
+    const { del } = await import("@vercel/blob");
+    await del(
+      urls.map((url) => new URL(url, "https://store.invalid").searchParams.get("pathname")!)
+    );
+    return;
+  }
+  for (const url of urls) {
+    fs.rmSync(path.join(process.cwd(), "public", url), { force: true });
+  }
 }

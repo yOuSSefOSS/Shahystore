@@ -158,14 +158,36 @@ export function buildCustomerOrderWhatsAppUrl(
   return buildWhatsAppUrl(phone, lines);
 }
 
+/** A review link for each different bag in a delivered order, with its number filled in. */
+function buildReviewLines(order: Order, locale: Locale, siteOrigin: string): string[] {
+  if (order.status !== "delivered") return [];
+  const bags = new Map(order.items.map((item) => [item.productId, item]));
+  return [
+    ``,
+    locale === "ar"
+      ? "يهمنا رأيك! قيّمي شنطتك وابعتي لنا صورها من هنا:"
+      : "We'd love your opinion! Review your bag and add photos here:",
+    ...[...bags.values()].flatMap((item) => {
+      const name =
+        locale === "ar"
+          ? item.name_ar || item.name_en
+          : item.name_en || item.name_ar;
+      const url = `${siteOrigin}/product/${item.productId}?order=${order.order_number}#reviews`;
+      return bags.size > 1 ? [`${name}:`, url] : [url];
+    }),
+  ];
+}
+
 /**
  * Builds the WhatsApp URL for the admin to message a customer directly from an order card
  * with a ready-made status update, full order items, prices, total, and delivery address.
  * Pass `{ ...order, status }` to write the message for a status the order is about to move to.
+ * `siteOrigin` (e.g. "https://example.com") is where the review links point.
  */
 export function buildAdminOrderWhatsAppUrl(
   order: Order,
-  locale: Locale
+  locale: Locale,
+  siteOrigin: string
 ): string | null {
   const phone = normalizeWhatsAppPhone(order.customer_phone);
   if (!phone) return null;
@@ -215,6 +237,7 @@ export function buildAdminOrderWhatsAppUrl(
           ...(order.notes ? [`ملاحظات: ${order.notes}`] : []),
           ``,
           closingAr[order.status],
+          ...buildReviewLines(order, locale, siteOrigin),
         ]
       : [
           `Hi ${order.customer_name}! This is Shahy Bags Store`,
@@ -236,6 +259,7 @@ export function buildAdminOrderWhatsAppUrl(
           ...(order.notes ? [`Notes: ${order.notes}`] : []),
           ``,
           closingEn[order.status],
+          ...buildReviewLines(order, locale, siteOrigin),
         ];
 
   return buildWhatsAppUrl(phone, lines);
