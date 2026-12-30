@@ -91,3 +91,35 @@ html[dir="rtl"] .eyebrow {
 ::-webkit-scrollbar-thumb:hover {
   background: #ec0d68;
 }
+
+/* Homepage hero: categories hang from a shop rail */
+.rail-hero {
+  min-height: calc(100svh - 56px);
+}
+.rail-item {
+  width: clamp(150px, min(46vw, 25svh), 210px);
+}
+@media (min-width: 1024px) {
+  .rail-item {
+    width: clamp(170px, min(17vw, 28svh), 300px);
+  }
+}
+.rail-scroller {
+  scrollbar-width: none;
+}
+.rail-scroller::-webkit-scrollbar {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .rail-track {
+    animation: rail-roll-in 1.1s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+@keyframes rail-roll-in {
+  from {
+    transform: translateX(var(--rail-from, 70vw));
+  }
+}
+html[dir="rtl"] {
+  --rail-from: -70vw;
+}
