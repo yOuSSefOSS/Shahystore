@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   ArrowLeft,
   ArrowRight,
+  BarChart3,
   CheckCircle2,
   Database,
   Download,
@@ -44,6 +45,7 @@ import {
 } from "@/lib/types";
 import { DEFAULT_EMPTY_SETTINGS } from "@/lib/store-defaults";
 import { ImageCropModal } from "@/components/admin/ImageCropModal";
+import { SalesSummary } from "@/components/admin/SalesSummary";
 import { OrderAlerts } from "@/components/admin/OrderAlerts";
 import { ShippingManager } from "@/components/admin/ShippingManager";
 import { formatOrderLocation } from "@/lib/shipping";
@@ -52,7 +54,7 @@ import {
   isValidWhatsAppPhone,
 } from "@/lib/whatsapp";
 
-type AdminTab = "products" | "orders" | "shipping" | "settings";
+type AdminTab = "products" | "orders" | "sales" | "shipping" | "settings";
 
 interface ProductFormState {
   id?: string;
@@ -143,6 +145,7 @@ export default function AdminPage() {
   const [activeTab, setActiveTab] = useState<AdminTab>("products");
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [ordersLoaded, setOrdersLoaded] = useState(false);
   const [settingsForm, setSettingsForm] = useState<StoreSettings>(
     DEFAULT_EMPTY_SETTINGS
   );
@@ -192,6 +195,7 @@ export default function AdminPage() {
 
   const loadAllData = useCallback(async () => {
     setLoadingData(true);
+    setOrdersLoaded(false);
     try {
       const [pRes, oRes, sRes] = await Promise.all([
         fetch("/api/products", { cache: "no-store" }),
@@ -205,6 +209,7 @@ export default function AdminPage() {
       if (oRes.ok) {
         const d = await oRes.json();
         setOrders(d.orders || []);
+        setOrdersLoaded(true);
       }
       if (sRes.ok) {
         const d = await sRes.json();
@@ -763,6 +768,11 @@ export default function AdminPage() {
                   : `Orders (${orders.length})`,
               },
               {
+                id: "sales" as AdminTab,
+                icon: BarChart3,
+                label: isAr ? "المبيعات" : "Sales",
+              },
+              {
                 id: "shipping" as AdminTab,
                 icon: Truck,
                 label: isAr ? "الشحن" : "Shipping",
@@ -1173,6 +1183,11 @@ export default function AdminPage() {
               })
             )}
           </div>
+        )}
+
+        {/* ==================== SALES SUMMARY ==================== */}
+        {!loadingData && activeTab === "sales" && (
+          <SalesSummary orders={orders} loadFailed={!ordersLoaded} />
         )}
 
         {/* ==================== SHIPPING ZONES ==================== */}

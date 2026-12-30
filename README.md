@@ -6,7 +6,7 @@ Bilingual (English default, Arabic RTL toggle) boutique e-commerce site for **Sh
 - Thin minimal storefront, 7 categories, EGP pricing, out-of-stock grey layer (no stock counts).
 - Checkout with **Cash on Delivery** and **InstaPay** (optional receipt upload).
 - Shipping priced per governorate (27 places in 6 zones). Fee, delivery time and on/off are edited in the admin **Shipping** tab; free-shipping threshold is in Store Settings.
-- Owner dashboard at `/admin`: password + persistent rate limiting, multi-image upload with crop/resize and live storefront preview, 1-click stock toggle, orders, editable contact/InstaPay/shipping/hero settings.
+- Owner dashboard at `/admin`: password + persistent rate limiting, multi-image upload with crop/resize and live storefront preview, 1-click stock toggle, orders, sales summary (sales, best-selling bags, top governorates, cancelled orders), editable contact/InstaPay/shipping/hero settings.
 
 ## Run locally (no keys needed)
 ```bash
