@@ -11,7 +11,7 @@ import {
   Smartphone,
   Upload,
 } from "lucide-react";
-import { useStore } from "@/components/StoreProvider";
+import { LEFT_FOR_WHATSAPP_KEY, useStore } from "@/components/StoreProvider";
 import { dict, formatPrice } from "@/lib/i18n";
 import {
   formatOrderLocation,
@@ -20,7 +20,36 @@ import {
   groupByZone,
 } from "@/lib/shipping";
 import { Order, PaymentMethod } from "@/lib/types";
-import { buildCustomerOrderWhatsAppUrl } from "@/lib/whatsapp";
+import {
+  buildCustomerOrderWhatsAppUrl,
+  isValidWhatsAppPhone,
+} from "@/lib/whatsapp";
+
+const LAST_ORDER_KEY = "shahy_last_order_v1";
+
+/** Keeps the finished order for this tab, so coming back from WhatsApp still shows it. */
+function rememberOrder(order: Order | null) {
+  try {
+    if (order) sessionStorage.setItem(LAST_ORDER_KEY, JSON.stringify(order));
+    else sessionStorage.removeItem(LAST_ORDER_KEY);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function openWhatsApp(url: string) {
+  const win = window.open(url, "_blank");
+  if (win) win.opener = null;
+  else {
+    // Popup blocked: use this tab instead. The order is restored on return.
+    try {
+      sessionStorage.setItem(LEFT_FOR_WHATSAPP_KEY, "1");
+    } catch {
+      // ignore storage errors
+    }
+    window.location.assign(url);
+  }
+}
 
 export default function CheckoutPage() {
   const { locale, cart, cartSubtotal, clearCart, settings, showToast, governorates, refreshGovernorates } =
@@ -42,6 +71,24 @@ export default function CheckoutPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
   const [completedOrder, setCompletedOrder] = useState<Order | null>(null);
+
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem(LAST_ORDER_KEY);
+      if (saved) setCompletedOrder(JSON.parse(saved));
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  // A restored order gives way once the customer starts a new bag.
+  const showCompleted = completedOrder !== null && cart.length === 0;
+
+  // The submit button sits at the bottom of the form on phones; bring the
+  // WhatsApp step into view instead of leaving the customer at the footer.
+  useEffect(() => {
+    if (showCompleted) window.scrollTo({ top: 0, behavior: "instant" });
+  }, [showCompleted]);
 
   const freeThreshold = settings.free_shipping_threshold;
   const selectedGov = governorates.find((g) => g.code === governorateCode);
@@ -85,6 +132,10 @@ export default function CheckoutPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
+    if (!isValidWhatsAppPhone(customerPhone)) {
+      setError(t.checkout.invalidPhone);
+      return;
+    }
     setSubmitting(true);
     try {
       const res = await fetch("/api/orders", {
@@ -125,7 +176,14 @@ export default function CheckoutPage() {
         throw new Error(data.error || "Order failed");
       }
       setCompletedOrder(data.order);
+      rememberOrder(data.order);
       clearCart();
+      const url = buildCustomerOrderWhatsAppUrl(
+        settings.whatsapp_number,
+        data.order,
+        locale
+      );
+      if (url) openWhatsApp(url);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Order failed");
     } finally {
@@ -133,7 +191,7 @@ export default function CheckoutPage() {
     }
   };
 
-  if (completedOrder) {
+  if (showCompleted) {
     const waUrl = buildCustomerOrderWhatsAppUrl(
       settings.whatsapp_number,
       completedOrder,
@@ -149,8 +207,32 @@ export default function CheckoutPage() {
           <h1 className="font-display text-3xl sm:text-4xl font-semibold text-[#1A1617]">
             {t.checkout.successTitle}
           </h1>
-          <p className="text-sm text-[#6C6064]">{t.checkout.successSub}</p>
+          {!waUrl && (
+            <p className="text-sm text-[#6C6064]">{t.checkout.successSub}</p>
+          )}
         </div>
+
+        {waUrl && (
+          <div className="rounded-2xl bg-[#E9FBF0] border border-[#25D366]/40 p-6 space-y-4">
+            <div className="space-y-1.5">
+              <h2 className="text-base font-bold text-[#1A1617]">
+                {t.checkout.whatsappStepTitle}
+              </h2>
+              <p className="text-sm text-[#52464A]">
+                {t.checkout.whatsappStepSub}
+              </p>
+            </div>
+            <a
+              href={waUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full px-6 py-3.5 rounded-full bg-[#25D366] text-[#1A1617] text-sm font-bold inline-flex items-center justify-center gap-2 hover:bg-[#1EBE5D] transition-colors shadow-sm"
+            >
+              <MessageCircle className="w-4 h-4" />
+              <span>{t.checkout.confirmWhatsapp}</span>
+            </a>
+          </div>
+        )}
 
         <div className="rounded-2xl bg-[#FBF1F0] border border-[#EDD8D7] p-6 space-y-3 text-start">
           <div className="text-center space-y-1 pb-3 border-b border-[#EDD8D7]">
@@ -209,19 +291,9 @@ export default function CheckoutPage() {
         </div>
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
-          {waUrl && (
-            <a
-              href={waUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="w-full sm:w-auto px-6 py-3 rounded-full bg-[#25D366] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 hover:bg-[#1EBE5D] transition-colors shadow-sm"
-            >
-              <MessageCircle className="w-4 h-4" />
-              <span>{t.checkout.confirmWhatsapp}</span>
-            </a>
-          )}
           <Link
             href="/"
+            onClick={() => rememberOrder(null)}
             className="w-full sm:w-auto px-6 py-3 rounded-full bg-[#1A1617] text-white text-sm font-semibold hover:bg-[#342B2D] transition-colors"
           >
             {t.checkout.backHome}

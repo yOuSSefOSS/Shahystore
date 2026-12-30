@@ -141,7 +141,7 @@ export const dict = {
       subtitle: "أدخلي بيانات التوصيل واختاري طريقة الدفع المناسبة",
       fullName: "الاسم بالكامل",
       fullNamePh: "مثال: سارة أحمد",
-      phone: "رقم الموبايل",
+      phone: "رقم الموبايل (واتساب)",
       phonePh: "01xxxxxxxxx",
       governorate: "المحافظة",
       selectGovernorate: "اختاري المحافظة",
@@ -175,7 +175,11 @@ export const dict = {
       successSub: "شكراً لتسوقك من شاهي باجز ستور. هنتواصل معاكي قريباً لتأكيد الشحن.",
       orderNumber: "رقم الطلب",
       backHome: "العودة للرئيسية",
-      confirmWhatsapp: "أرسلي تفاصيل الطلب على واتساب",
+      confirmWhatsapp: "أرسلي الطلب على واتساب للتأكيد",
+      whatsappStepTitle: "خطوة أخيرة: أكدي طلبك على واتساب",
+      whatsappStepSub:
+        "فتحنا لك واتساب برسالة جاهزة فيها تفاصيل طلبك. اضغطي إرسال، وفريق شاهي هيرد عليكي قريباً لتأكيد الطلب. لو واتساب ما فتحش، استخدمي الزر ده.",
+      invalidPhone: "من فضلك اكتبي رقم موبايل صحيح عليه واتساب، مثال: 01012345678",
     },
     footer: {
       tagline: "شنط نسائية مختارة بذوق عصري ولمسة أنثوية مميزة.",
@@ -279,7 +283,7 @@ export const dict = {
       subtitle: "Enter your delivery details and choose your preferred payment method",
       fullName: "Full Name",
       fullNamePh: "e.g., Sara Ahmed",
-      phone: "Mobile Number",
+      phone: "Mobile Number (WhatsApp)",
       phonePh: "01xxxxxxxxx",
       governorate: "Governorate",
       selectGovernorate: "Select governorate",
@@ -313,7 +317,11 @@ export const dict = {
       successSub: "Thank you for shopping with Shahy Bags Store. We will contact you shortly to confirm delivery.",
       orderNumber: "Order Number",
       backHome: "Back to Home",
-      confirmWhatsapp: "Send Order Details via WhatsApp",
+      confirmWhatsapp: "Send Order on WhatsApp to Confirm",
+      whatsappStepTitle: "Last step: confirm your order on WhatsApp",
+      whatsappStepSub:
+        "We opened WhatsApp with your order details already written. Press send and the Shahy team will reply shortly to confirm. If WhatsApp didn't open, use this button.",
+      invalidPhone: "Please enter a valid mobile number with WhatsApp, e.g. 01012345678",
     },
     footer: {
       tagline: "Curated women's handbags with a refined, modern feminine touch.",

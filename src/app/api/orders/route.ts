@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isAdminAuthenticated } from "@/lib/admin-auth";
+import { dict } from "@/lib/i18n";
 import {
   createOrder,
   deleteOrder,
@@ -10,7 +11,8 @@ import {
   updateOrderStatus,
 } from "@/lib/store-data";
 import { getShippingFee } from "@/lib/shipping";
-import { OrderItem, OrderStatus, PaymentMethod } from "@/lib/types";
+import { isValidWhatsAppPhone } from "@/lib/whatsapp";
+import { Locale, OrderItem, OrderStatus, PaymentMethod } from "@/lib/types";
 
 const MAX_ORDER_ITEMS = 50;
 const MAX_QTY_PER_ITEM = 10;
@@ -43,11 +45,19 @@ export async function POST(req: NextRequest) {
     const notes = String(body.notes || "").trim().slice(0, 500);
     const payment_method: PaymentMethod =
       body.payment_method === "instapay" ? "instapay" : "cod";
+    const locale: Locale = body.locale === "ar" ? "ar" : "en";
     const rawItems: unknown[] = Array.isArray(body.items) ? body.items : [];
 
     if (!customer_name || !customer_phone || !governorate_code || !city || !address) {
       return NextResponse.json(
         { error: "Please complete all required delivery fields" },
+        { status: 400 }
+      );
+    }
+    // The team confirms every order on WhatsApp, so the number has to be reachable.
+    if (!isValidWhatsAppPhone(customer_phone)) {
+      return NextResponse.json(
+        { error: dict[locale].checkout.invalidPhone },
         { status: 400 }
       );
     }
@@ -157,7 +167,7 @@ export async function POST(req: NextRequest) {
     const order = await createOrder({
       customer_name,
       customer_phone,
-      governorate: body.locale === "ar" ? governorate.name_ar : governorate.name_en,
+      governorate: locale === "ar" ? governorate.name_ar : governorate.name_en,
       governorate_code: governorate.code,
       city,
       address,
@@ -172,6 +182,7 @@ export async function POST(req: NextRequest) {
       subtotal,
       shipping_fee,
       total,
+      locale,
     });
 
     return NextResponse.json({ order }, { status: 201 });

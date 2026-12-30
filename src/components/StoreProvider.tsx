@@ -35,6 +35,11 @@ interface StoreContextValue {
 const StoreContext = createContext<StoreContextValue | null>(null);
 
 const CART_STORAGE_KEY = "shahy_cart_v1";
+/**
+ * Set when checkout sends this tab to WhatsApp. The bag was just ordered, so the
+ * next page load in this tab discards it, even if emptying it wasn't saved in time.
+ */
+export const LEFT_FOR_WHATSAPP_KEY = "shahy_left_for_whatsapp";
 const LOCALE_STORAGE_KEY = "shahy_locale_v2";
 
 export function StoreProvider({
@@ -63,6 +68,10 @@ export function StoreProvider({
       if (savedLocale === "ar" || savedLocale === "en") {
         setLocaleState(savedLocale);
       }
+      if (sessionStorage.getItem(LEFT_FOR_WHATSAPP_KEY)) {
+        sessionStorage.removeItem(LEFT_FOR_WHATSAPP_KEY);
+        localStorage.setItem(CART_STORAGE_KEY, "[]");
+      }
       const savedCart = localStorage.getItem(CART_STORAGE_KEY);
       if (savedCart) {
         const parsed = JSON.parse(savedCart);
@@ -72,6 +81,21 @@ export function StoreProvider({
       // ignore storage errors
     }
     setHydrated(true);
+  }, []);
+
+  // Back from WhatsApp with the page still in memory: the bag is already empty,
+  // so drop the flag before it can discard a later one.
+  useEffect(() => {
+    const onPageShow = (e: PageTransitionEvent) => {
+      if (!e.persisted) return;
+      try {
+        sessionStorage.removeItem(LEFT_FOR_WHATSAPP_KEY);
+      } catch {
+        // ignore
+      }
+    };
+    window.addEventListener("pageshow", onPageShow);
+    return () => window.removeEventListener("pageshow", onPageShow);
   }, []);
 
   useEffect(() => {
@@ -186,6 +210,13 @@ export function StoreProvider({
 
   const clearCart = useCallback(() => {
     setCart([]);
+    // Save now, not in the effect: checkout may leave for WhatsApp right away,
+    // and coming back to a full bag invites a duplicate order.
+    try {
+      localStorage.setItem(CART_STORAGE_KEY, "[]");
+    } catch {
+      // ignore
+    }
   }, []);
 
   const cartCount = cart.reduce((sum, item) => sum + item.quantity, 0);

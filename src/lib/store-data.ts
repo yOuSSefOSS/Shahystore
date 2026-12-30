@@ -221,6 +221,7 @@ function toOrder(id: string, data: FirebaseFirestore.DocumentData): Order {
     shipping_fee: Number(data.shipping_fee || 0),
     total: Number(data.total || 0),
     status: data.status || "new",
+    locale: data.locale === "ar" || data.locale === "en" ? data.locale : undefined,
     created_at: data.created_at || new Date().toISOString(),
   };
 }
