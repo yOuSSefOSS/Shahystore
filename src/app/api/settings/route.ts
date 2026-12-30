@@ -41,10 +41,6 @@ export async function PATCH(req: NextRequest) {
     for (const k of textKeys) {
       if (body[k] !== undefined) updates[k] = String(body[k]).trim();
     }
-    if (body.shipping_fee !== undefined) {
-      const fee = Number(body.shipping_fee);
-      updates.shipping_fee = Number.isFinite(fee) && fee >= 0 ? fee : 0;
-    }
     if (body.free_shipping_threshold !== undefined) {
       if (
         body.free_shipping_threshold === null ||

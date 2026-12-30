@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
 import { useStore } from "./StoreProvider";
 import { dict, formatPrice } from "@/lib/i18n";
+import { isFreeShipping } from "@/lib/shipping";
 
 export function CartDrawer() {
   const {
@@ -22,11 +23,7 @@ export function CartDrawer() {
   if (!isCartOpen) return null;
 
   const freeThreshold = settings.free_shipping_threshold;
-  const shippingFee =
-    freeThreshold && cartSubtotal >= freeThreshold
-      ? 0
-      : Number(settings.shipping_fee || 0);
-  const total = cartSubtotal + shippingFee;
+  const freeShipping = isFreeShipping(cartSubtotal, freeThreshold);
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
@@ -168,6 +165,19 @@ export function CartDrawer() {
         {/* Footer Summary */}
         {cart.length > 0 && (
           <div className="p-6 border-t border-[#EDD8D7] bg-[#FBF1F0]/50 space-y-3">
+            {freeThreshold !== null && freeThreshold > 0 && (
+              <p
+                className={`text-xs font-bold ${
+                  freeShipping ? "text-[#EC0D68]" : "text-[#6C6064]"
+                }`}
+              >
+                {freeShipping
+                  ? t.cart.freeShippingUnlocked
+                  : t.cart.freeShippingProgress(
+                      formatPrice(freeThreshold - cartSubtotal, locale)
+                    )}
+              </p>
+            )}
             <div className="flex items-center justify-between text-sm text-[#6C6064]">
               <span>{t.cart.subtotal}</span>
               <span className="font-medium text-[#1A1617]">
@@ -177,15 +187,13 @@ export function CartDrawer() {
             <div className="flex items-center justify-between text-sm text-[#6C6064]">
               <span>{t.cart.shipping}</span>
               <span className="font-medium text-[#1A1617]">
-                {shippingFee === 0
-                  ? t.cart.freeShipping
-                  : formatPrice(shippingFee, locale)}
+                {freeShipping ? t.cart.freeShipping : t.cart.calculatedAtCheckout}
               </span>
             </div>
             <div className="pt-2 border-t border-[#EDD8D7] flex items-center justify-between text-base font-bold text-[#1A1617]">
               <span>{t.cart.total}</span>
               <span className="text-[#EC0D68]">
-                {formatPrice(total, locale)}
+                {formatPrice(cartSubtotal, locale)}
               </span>
             </div>
 

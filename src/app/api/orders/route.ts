@@ -3,11 +3,13 @@ import { isAdminAuthenticated } from "@/lib/admin-auth";
 import {
   createOrder,
   deleteOrder,
+  getGovernorates,
   getOrders,
   getProductById,
   getStoreSettings,
   updateOrderStatus,
 } from "@/lib/store-data";
+import { getShippingFee } from "@/lib/shipping";
 import { OrderItem, OrderStatus, PaymentMethod } from "@/lib/types";
 
 const MAX_ORDER_ITEMS = 50;
@@ -35,14 +37,15 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const customer_name = String(body.customer_name || "").trim().slice(0, 120);
     const customer_phone = String(body.customer_phone || "").trim().slice(0, 30);
-    const governorate = String(body.governorate || "").trim().slice(0, 60);
+    const governorate_code = String(body.governorate_code || "").trim().toUpperCase();
+    const city = String(body.city || "").trim().slice(0, 120);
     const address = String(body.address || "").trim().slice(0, 500);
     const notes = String(body.notes || "").trim().slice(0, 500);
     const payment_method: PaymentMethod =
       body.payment_method === "instapay" ? "instapay" : "cod";
     const rawItems: unknown[] = Array.isArray(body.items) ? body.items : [];
 
-    if (!customer_name || !customer_phone || !governorate || !address) {
+    if (!customer_name || !customer_phone || !governorate_code || !city || !address) {
       return NextResponse.json(
         { error: "Please complete all required delivery fields" },
         { status: 400 }
@@ -124,12 +127,25 @@ export async function POST(req: NextRequest) {
       (sum, item) => sum + item.price * item.quantity,
       0
     );
-    const settings = await getStoreSettings();
-    const freeThreshold = settings.free_shipping_threshold;
-    const shipping_fee =
-      freeThreshold && subtotal >= freeThreshold
-        ? 0
-        : Math.max(0, Number(settings.shipping_fee || 0));
+    const [settings, governorates] = await Promise.all([
+      getStoreSettings(),
+      getGovernorates(),
+    ]);
+    const governorate = governorates.find((g) => g.code === governorate_code);
+    const shipping_fee = getShippingFee(
+      subtotal,
+      settings.free_shipping_threshold,
+      governorate
+    );
+    if (!governorate || shipping_fee === null) {
+      return NextResponse.json(
+        {
+          code: "invalid_governorate",
+          error: "We don't deliver to this governorate yet.",
+        },
+        { status: 400 }
+      );
+    }
     const total = subtotal + shipping_fee;
 
     const rawReceiptUrl = String(body.instapay_receipt_url || "").trim();
@@ -141,7 +157,9 @@ export async function POST(req: NextRequest) {
     const order = await createOrder({
       customer_name,
       customer_phone,
-      governorate,
+      governorate: body.locale === "ar" ? governorate.name_ar : governorate.name_en,
+      governorate_code: governorate.code,
+      city,
       address,
       notes,
       payment_method,

@@ -15,6 +15,7 @@ import {
 import { Product, ProductColor } from "@/lib/types";
 import { useStore } from "./StoreProvider";
 import { dict, formatPrice, getCategoryLabel } from "@/lib/i18n";
+import { getCoverageText } from "@/lib/shipping";
 import { ProductCard } from "./ProductCard";
 import { normalizeWhatsAppPhone } from "@/lib/whatsapp";
 
@@ -25,7 +26,7 @@ export function ProductDetailClient({
   product: Product;
   related: Product[];
 }) {
-  const { locale, addToCart, settings } = useStore();
+  const { locale, addToCart, settings, governorates } = useStore();
   const t = dict[locale];
   const BackArrow = locale === "ar" ? ArrowRight : ArrowLeft;
 
@@ -288,7 +289,9 @@ export function ProductDetailClient({
             )}
             <div className="flex items-center gap-2.5">
               <Truck className="w-4 h-4 text-[#EC0D68] shrink-0" />
-              <span>{t.product.shippingInfo}</span>
+              <span>
+                {getCoverageText(governorates, locale)} — {t.product.shippingInfo}
+              </span>
             </div>
           </div>
         </div>

@@ -9,7 +9,6 @@ export const DEFAULT_EMPTY_SETTINGS: StoreSettings = {
   instapay_name: "",
   instapay_instructions_ar: "",
   instapay_instructions_en: "",
-  shipping_fee: 0,
   free_shipping_threshold: null,
   hero_image_url: "",
   hero_title_ar: "",

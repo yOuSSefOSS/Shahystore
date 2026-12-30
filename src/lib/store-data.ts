@@ -2,7 +2,12 @@ import crypto from "crypto";
 import fs from "fs";
 import path from "path";
 import { getDb, isBlobConfigured } from "./firebase";
-import { Order, OrderStatus, Product, StoreSettings } from "./types";
+import {
+  applyGovernorateUpdates,
+  DEFAULT_GOVERNORATES,
+  GovernorateUpdate,
+} from "./shipping";
+import { Governorate, Order, OrderStatus, Product, StoreSettings } from "./types";
 
 const LOCAL_DATA_DIR = path.join(process.cwd(), ".local-data");
 const LOCAL_DB_FILE = path.join(LOCAL_DATA_DIR, "store-db.json");
@@ -12,6 +17,7 @@ interface LocalDatabase {
   products: Product[];
   orders: Order[];
   settings: StoreSettings;
+  shipping?: GovernorateUpdate[];
 }
 
 export const DEFAULT_EMPTY_SETTINGS: StoreSettings = {
@@ -23,7 +29,6 @@ export const DEFAULT_EMPTY_SETTINGS: StoreSettings = {
   instapay_name: "",
   instapay_instructions_ar: "",
   instapay_instructions_en: "",
-  shipping_fee: 0,
   free_shipping_threshold: null,
   hero_image_url: "",
   hero_title_ar: "",
@@ -146,6 +151,7 @@ function readLocalDb(): LocalDatabase {
       products: Array.isArray(raw.products) ? raw.products : SEED_DEMO_PRODUCTS,
       orders: Array.isArray(raw.orders) ? raw.orders : [],
       settings: { ...DEFAULT_EMPTY_SETTINGS, ...(raw.settings || {}) },
+      shipping: Array.isArray(raw.shipping) ? raw.shipping : [],
     };
   } catch {
     return {
@@ -203,6 +209,8 @@ function toOrder(id: string, data: FirebaseFirestore.DocumentData): Order {
     customer_name: data.customer_name || "",
     customer_phone: data.customer_phone || "",
     governorate: data.governorate || "",
+    governorate_code: data.governorate_code || "",
+    city: data.city || "",
     address: data.address || "",
     notes: data.notes || "",
     payment_method: data.payment_method === "instapay" ? "instapay" : "cod",
@@ -219,7 +227,6 @@ function toOrder(id: string, data: FirebaseFirestore.DocumentData): Order {
 
 function toSettings(data: FirebaseFirestore.DocumentData | undefined): StoreSettings {
   const merged = { ...DEFAULT_EMPTY_SETTINGS, ...(data || {}) } as StoreSettings;
-  merged.shipping_fee = Number(merged.shipping_fee || 0);
   merged.free_shipping_threshold =
     merged.free_shipping_threshold !== null &&
     merged.free_shipping_threshold !== undefined
@@ -344,6 +351,41 @@ export async function updateStoreSettings(
   local.settings = { ...local.settings, ...updates };
   writeLocalDb(local);
   return local.settings;
+}
+
+// ---------------- SHIPPING ZONES ----------------
+
+/** Every governorate, active or not, with the owner's saved edits applied. */
+export async function getGovernorates(): Promise<Governorate[]> {
+  const db = getDb();
+  if (db) {
+    const doc = await db.collection("settings").doc("shipping").get();
+    const saved = doc.data()?.governorates;
+    return applyGovernorateUpdates(
+      DEFAULT_GOVERNORATES,
+      Array.isArray(saved) ? saved : []
+    );
+  }
+  return applyGovernorateUpdates(DEFAULT_GOVERNORATES, readLocalDb().shipping ?? []);
+}
+
+export async function updateGovernorates(
+  updates: GovernorateUpdate[]
+): Promise<Governorate[]> {
+  const governorates = applyGovernorateUpdates(await getGovernorates(), updates);
+  const saved: GovernorateUpdate[] = governorates.map(
+    ({ code, fee, eta_en, eta_ar, active }) => ({ code, fee, eta_en, eta_ar, active })
+  );
+  const db = getDb();
+  if (db) {
+    await db
+      .collection("settings")
+      .doc("shipping")
+      .set({ governorates: saved, updated_at: new Date().toISOString() });
+  } else {
+    writeLocalDb({ ...readLocalDb(), shipping: saved });
+  }
+  return governorates;
 }
 
 // ---------------- ORDERS ----------------

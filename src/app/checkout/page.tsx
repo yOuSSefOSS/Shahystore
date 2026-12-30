@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   Banknote,
@@ -12,20 +12,27 @@ import {
   Upload,
 } from "lucide-react";
 import { useStore } from "@/components/StoreProvider";
-import { dict, EGYPT_GOVERNORATES, formatPrice } from "@/lib/i18n";
+import { dict, formatPrice } from "@/lib/i18n";
+import {
+  formatOrderLocation,
+  formatZoneLabel,
+  getShippingFee,
+  groupByZone,
+} from "@/lib/shipping";
 import { Order, PaymentMethod } from "@/lib/types";
 import { buildCustomerOrderWhatsAppUrl } from "@/lib/whatsapp";
 
 export default function CheckoutPage() {
-  const { locale, cart, cartSubtotal, clearCart, settings, showToast } =
+  const { locale, cart, cartSubtotal, clearCart, settings, showToast, governorates, refreshGovernorates } =
     useStore();
   const t = dict[locale];
 
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
-  const [governorate, setGovernorate] = useState(
-    locale === "ar" ? EGYPT_GOVERNORATES[0].ar : EGYPT_GOVERNORATES[0].en
+  const [governorateCode, setGovernorateCode] = useState(
+    governorates[0]?.code ?? ""
   );
+  const [city, setCity] = useState("");
   const [address, setAddress] = useState("");
   const [notes, setNotes] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cod");
@@ -37,11 +44,14 @@ export default function CheckoutPage() {
   const [completedOrder, setCompletedOrder] = useState<Order | null>(null);
 
   const freeThreshold = settings.free_shipping_threshold;
-  const shippingFee =
-    freeThreshold && cartSubtotal >= freeThreshold
-      ? 0
-      : Number(settings.shipping_fee || 0);
-  const total = cartSubtotal + shippingFee;
+  const selectedGov = governorates.find((g) => g.code === governorateCode);
+  const shippingFee = getShippingFee(cartSubtotal, freeThreshold, selectedGov);
+  const total = cartSubtotal + (shippingFee ?? 0);
+
+  // Fees and coverage may have changed since the site was first opened.
+  useEffect(() => {
+    refreshGovernorates();
+  }, [refreshGovernorates]);
 
   const handleReceiptUpload = async (
     e: React.ChangeEvent<HTMLInputElement>
@@ -83,7 +93,9 @@ export default function CheckoutPage() {
         body: JSON.stringify({
           customer_name: customerName,
           customer_phone: customerPhone,
-          governorate,
+          governorate_code: governorateCode,
+          city,
+          locale,
           address,
           notes,
           payment_method: paymentMethod,
@@ -105,7 +117,13 @@ export default function CheckoutPage() {
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Order failed");
+      if (!res.ok) {
+        if (data.code === "invalid_governorate") {
+          await refreshGovernorates();
+          throw new Error(t.checkout.governorateUnavailable);
+        }
+        throw new Error(data.error || "Order failed");
+      }
       setCompletedOrder(data.order);
       clearCart();
     } catch (err) {
@@ -186,7 +204,7 @@ export default function CheckoutPage() {
             <span className="font-semibold text-[#1A1617]">
               {locale === "ar" ? "عنوان التوصيل: " : "Delivery Location: "}
             </span>
-            {completedOrder.governorate} — {completedOrder.address}
+            {formatOrderLocation(completedOrder)} — {completedOrder.address}
           </div>
         </div>
 
@@ -274,21 +292,60 @@ export default function CheckoutPage() {
               </div>
             </div>
 
-            <div>
-              <label className="block text-xs font-bold text-[#1A1617] mb-1.5">
-                {t.checkout.governorate} *
-              </label>
-              <select
-                value={governorate}
-                onChange={(e) => setGovernorate(e.target.value)}
-                className="w-full px-4 py-3 rounded-xl border border-[#EDD8D7] bg-[#FFFDFC] text-sm focus:border-[#EC0D68] outline-none"
-              >
-                {EGYPT_GOVERNORATES.map((g) => (
-                  <option key={g.en} value={locale === "ar" ? g.ar : g.en}>
-                    {locale === "ar" ? g.ar : g.en}
-                  </option>
-                ))}
-              </select>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label
+                  htmlFor="governorate"
+                  className="block text-xs font-bold text-[#1A1617] mb-1.5"
+                >
+                  {t.checkout.governorate} *
+                </label>
+                <select
+                  id="governorate"
+                  required
+                  value={selectedGov ? governorateCode : ""}
+                  onChange={(e) => setGovernorateCode(e.target.value)}
+                  className="w-full px-4 py-3 rounded-xl border border-[#EDD8D7] bg-[#FFFDFC] text-sm focus:border-[#EC0D68] outline-none"
+                >
+                  <option value="">{t.checkout.selectGovernorate}</option>
+                  {groupByZone(governorates).map(([zone, govs]) => (
+                    <optgroup key={zone} label={formatZoneLabel(zone, locale)}>
+                      {govs.map((g) => (
+                        <option key={g.code} value={g.code}>
+                          {locale === "ar" ? g.name_ar : g.name_en} —{" "}
+                          {formatPrice(g.fee, locale)}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ))}
+                </select>
+                {selectedGov && (locale === "ar" ? selectedGov.eta_ar : selectedGov.eta_en) && (
+                  <p className="mt-1.5 text-xs font-semibold text-[#EC0D68]">
+                    {t.checkout.eta(
+                      locale === "ar" ? selectedGov.eta_ar : selectedGov.eta_en
+                    )}
+                  </p>
+                )}
+              </div>
+              <div>
+                <label
+                  htmlFor="city"
+                  className="block text-xs font-bold text-[#1A1617] mb-1.5"
+                >
+                  {t.checkout.city} *
+                </label>
+                <input
+                  id="city"
+                  type="text"
+                  required
+                  minLength={2}
+                  maxLength={120}
+                  autoComplete="address-level2"
+                  value={city}
+                  onChange={(e) => setCity(e.target.value)}
+                  className="w-full px-4 py-3 rounded-xl border border-[#EDD8D7] bg-[#FFFDFC] text-sm focus:border-[#EC0D68] outline-none"
+                />
+              </div>
             </div>
 
             <div>
@@ -522,9 +579,17 @@ export default function CheckoutPage() {
               </span>
             </div>
             <div className="flex justify-between text-[#6C6064]">
-              <span>{t.cart.shipping}</span>
+              <span>
+                {selectedGov
+                  ? t.checkout.shippingTo(
+                      locale === "ar" ? selectedGov.name_ar : selectedGov.name_en
+                    )
+                  : t.cart.shipping}
+              </span>
               <span className="font-semibold text-[#1A1617]">
-                {shippingFee === 0
+                {shippingFee === null
+                  ? "—"
+                  : shippingFee === 0
                   ? t.cart.freeShipping
                   : formatPrice(shippingFee, locale)}
               </span>
