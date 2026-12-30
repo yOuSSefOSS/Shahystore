@@ -113,7 +113,7 @@ export function HomeClient({ products }: { products: Product[] }) {
                     <ShahyLogo variant="full" />
                     <p className="mt-4 eyebrow text-[#6C6064]">
                       {locale === "ar"
-                        ? "مجموعة مختارة • شحن لكل مصر"
+                        ? `مجموعة مختارة • ${coverageText}`
                         : "CURATED BOUTIQUE • EGYPT"}
                     </p>
                   </div>

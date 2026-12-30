@@ -370,22 +370,34 @@ export async function getGovernorates(): Promise<Governorate[]> {
   return applyGovernorateUpdates(DEFAULT_GOVERNORATES, readLocalDb().shipping ?? []);
 }
 
+/** Merges the given rows into what is stored, leaving every other row untouched. */
 export async function updateGovernorates(
   updates: GovernorateUpdate[]
 ): Promise<Governorate[]> {
-  const governorates = applyGovernorateUpdates(await getGovernorates(), updates);
-  const saved: GovernorateUpdate[] = governorates.map(
-    ({ code, fee, eta_en, eta_ar, active }) => ({ code, fee, eta_en, eta_ar, active })
-  );
+  const merge = (saved: unknown) => {
+    const governorates = applyGovernorateUpdates(
+      applyGovernorateUpdates(DEFAULT_GOVERNORATES, Array.isArray(saved) ? saved : []),
+      updates
+    );
+    const rows: GovernorateUpdate[] = governorates.map(
+      ({ code, fee, eta_en, eta_ar, active }) => ({ code, fee, eta_en, eta_ar, active })
+    );
+    return { governorates, rows };
+  };
+
   const db = getDb();
   if (db) {
-    await db
-      .collection("settings")
-      .doc("shipping")
-      .set({ governorates: saved, updated_at: new Date().toISOString() });
-  } else {
-    writeLocalDb({ ...readLocalDb(), shipping: saved });
+    const ref = db.collection("settings").doc("shipping");
+    return db.runTransaction(async (tx) => {
+      const doc = await tx.get(ref);
+      const { governorates, rows } = merge(doc.data()?.governorates);
+      tx.set(ref, { governorates: rows, updated_at: new Date().toISOString() });
+      return governorates;
+    });
   }
+  const local = readLocalDb();
+  const { governorates, rows } = merge(local.shipping);
+  writeLocalDb({ ...local, shipping: rows });
   return governorates;
 }
 

@@ -18,6 +18,7 @@ export function ShippingManager() {
   const { locale, refreshGovernorates } = useStore();
   const isAr = locale === "ar";
   const [rows, setRows] = useState<Governorate[] | null>(null);
+  const [savedRows, setSavedRows] = useState<Governorate[]>([]);
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<"saved" | "saveFailed" | "loadFailed" | null>(
     null
@@ -30,7 +31,10 @@ export function ShippingManager() {
         const res = await fetch("/api/admin/shipping", { cache: "no-store" });
         if (!res.ok) throw new Error();
         const data = await res.json();
-        if (!cancelled) setRows(data.governorates);
+        if (!cancelled) {
+          setRows(data.governorates);
+          setSavedRows(data.governorates);
+        }
       } catch {
         if (!cancelled) setFeedback("loadFailed");
       }
@@ -45,8 +49,20 @@ export function ShippingManager() {
     setRows((prev) => prev && prev.map((r) => (r.code === code ? { ...r, ...patch } : r)));
   };
 
+  // Only edited rows are sent, so an older open tab can't undo someone else's save.
+  const editedRows = (rows ?? []).filter((r) => {
+    const saved = savedRows.find((s) => s.code === r.code);
+    return (
+      !saved ||
+      r.fee !== saved.fee ||
+      r.eta_en !== saved.eta_en ||
+      r.eta_ar !== saved.eta_ar ||
+      r.active !== saved.active
+    );
+  });
+
   const handleSave = async () => {
-    if (!rows) return;
+    if (editedRows.length === 0) return;
     setSaving(true);
     setFeedback(null);
     try {
@@ -54,7 +70,7 @@ export function ShippingManager() {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          updates: rows.map(({ code, fee, eta_en, eta_ar, active }) => ({
+          updates: editedRows.map(({ code, fee, eta_en, eta_ar, active }) => ({
             code,
             fee,
             eta_en,
@@ -66,6 +82,7 @@ export function ShippingManager() {
       if (!res.ok) throw new Error();
       const data = await res.json();
       setRows(data.governorates);
+      setSavedRows(data.governorates);
       setFeedback("saved");
       await refreshGovernorates();
     } catch {
@@ -98,7 +115,7 @@ export function ShippingManager() {
         </div>
         <button
           type="button"
-          disabled={saving || !rows}
+          disabled={saving || editedRows.length === 0}
           onClick={handleSave}
           className="px-6 py-3 rounded-full bg-[#EC0D68] hover:bg-[#C90856] disabled:opacity-60 text-white text-sm font-bold inline-flex items-center gap-2 cursor-pointer"
         >
@@ -130,8 +147,8 @@ export function ShippingManager() {
         </div>
       )}
 
-      {rows &&
-        groupByZone(rows).map(([zone, govs]) => (
+      <fieldset disabled={saving} className="min-w-0 space-y-6">
+        {groupByZone(rows ?? []).map(([zone, govs]) => (
           <section
             key={zone}
             className="rounded-3xl bg-white border border-[#EDD8D7] overflow-hidden"
@@ -229,6 +246,7 @@ export function ShippingManager() {
             </div>
           </section>
         ))}
+      </fieldset>
     </div>
   );
 }
