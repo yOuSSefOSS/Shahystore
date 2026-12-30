@@ -2,17 +2,20 @@ import { formatPrice, getOrderStatusLabel } from "./i18n";
 import { formatOrderLocation } from "./shipping";
 import { Locale, Order } from "./types";
 
+/** Arabic (٠-٩) and Persian (۰-۹) keyboard digits -> 0-9 */
+export function toWesternDigits(raw: string): string {
+  return String(raw || "")
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
+}
+
 /**
  * Normalizes a phone number for https://wa.me/<digits>.
  * Handles Egyptian local numbers (e.g. "01012345678" -> "201012345678"),
  * "0020..." prefixes, spaces, dashes, and "+".
  */
 export function normalizeWhatsAppPhone(raw: string): string {
-  let digits = String(raw || "")
-    // Arabic (٠-٩) and Persian (۰-۹) keyboard digits -> 0-9
-    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
-    .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
-    .replace(/[^\d]/g, "");
+  let digits = toWesternDigits(raw).replace(/[^\d]/g, "");
   if (!digits) return "";
   if (digits.startsWith("00")) {
     digits = digits.slice(2);
@@ -155,14 +158,36 @@ export function buildCustomerOrderWhatsAppUrl(
   return buildWhatsAppUrl(phone, lines);
 }
 
+/** A review link for each different bag in a delivered order, with its number filled in. */
+function buildReviewLines(order: Order, locale: Locale, siteOrigin: string): string[] {
+  if (order.status !== "delivered") return [];
+  const bags = new Map(order.items.map((item) => [item.productId, item]));
+  return [
+    ``,
+    locale === "ar"
+      ? "يهمنا رأيك! قيّمي شنطتك وابعتي لنا صورها من هنا:"
+      : "We'd love your opinion! Review your bag and add photos here:",
+    ...[...bags.values()].flatMap((item) => {
+      const name =
+        locale === "ar"
+          ? item.name_ar || item.name_en
+          : item.name_en || item.name_ar;
+      const url = `${siteOrigin}/product/${item.productId}?order=${order.order_number}#reviews`;
+      return bags.size > 1 ? [`${name}:`, url] : [url];
+    }),
+  ];
+}
+
 /**
  * Builds the WhatsApp URL for the admin to message a customer directly from an order card
  * with a ready-made status update, full order items, prices, total, and delivery address.
  * Pass `{ ...order, status }` to write the message for a status the order is about to move to.
+ * `siteOrigin` (e.g. "https://example.com") is where the review links point.
  */
 export function buildAdminOrderWhatsAppUrl(
   order: Order,
-  locale: Locale
+  locale: Locale,
+  siteOrigin: string
 ): string | null {
   const phone = normalizeWhatsAppPhone(order.customer_phone);
   if (!phone) return null;
@@ -212,6 +237,7 @@ export function buildAdminOrderWhatsAppUrl(
           ...(order.notes ? [`ملاحظات: ${order.notes}`] : []),
           ``,
           closingAr[order.status],
+          ...buildReviewLines(order, locale, siteOrigin),
         ]
       : [
           `Hi ${order.customer_name}! This is Shahy Bags Store`,
@@ -233,6 +259,7 @@ export function buildAdminOrderWhatsAppUrl(
           ...(order.notes ? [`Notes: ${order.notes}`] : []),
           ``,
           closingEn[order.status],
+          ...buildReviewLines(order, locale, siteOrigin),
         ];
 
   return buildWhatsAppUrl(phone, lines);

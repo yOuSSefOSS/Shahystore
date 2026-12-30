@@ -23,6 +23,7 @@ export function Navbar() {
     { href: "/", label: t.nav.home },
     { href: "/shop", label: t.nav.shop },
     { href: "/#story", label: t.nav.story },
+    { href: "/track", label: t.nav.track },
   ];
 
   return (

@@ -54,6 +54,7 @@ export const dict = {
       home: "الرئيسية",
       shop: "المتجر",
       story: "قصتنا",
+      track: "تتبع الطلب",
       cart: "السلة",
       admin: "لوحة التحكم",
     },
@@ -116,6 +117,51 @@ export const dict = {
       relatedTitle: "شنط أخرى قد تعجبك",
       imagePlaceholder: "صورة المنتج",
     },
+    reviews: {
+      title: "آراء العميلات",
+      empty: "لسه مفيش تقييمات. لو الشنطة دي عندك، كوني أول واحدة تقول رأيها.",
+      write: "اكتبي تقييمك",
+      count: (n: number) =>
+        n === 1
+          ? "تقييم واحد"
+          : n === 2
+          ? "تقييمان"
+          : n <= 10
+          ? `${n} تقييمات`
+          : `${n} تقييم`,
+      averageLabel: (avg: string) => `متوسط التقييم ${avg} من 5`,
+      starsLabel: (n: number) => `${n} من 5 نجوم`,
+      photoAlt: (name: string, n: number) => `صورة ${n} من ${name}`,
+      closePhoto: "إغلاق الصورة",
+      verified: "مشترية مؤكدة",
+      yourRating: "تقييمك",
+      comment: "رأيك في الشنطة",
+      commentPh: "الخامة، المقاس، اللون في الحقيقة...",
+      photos: (max: number) => `صور للشنطة (اختياري، لحد ${max})`,
+      addPhotos: "إضافة صور",
+      removePhoto: "حذف الصورة",
+      name: "الاسم اللي هيظهر",
+      orderNumber: "رقم الطلب",
+      phone: "الموبايل اللي طلبتي بيه",
+      privacy:
+        "بنستخدم رقم الطلب والموبايل بس عشان نتأكد إنك اشتريتي الشنطة، ومش بيظهروا لحد.",
+      submit: "إرسال التقييم",
+      submitting: "جاري الإرسال...",
+      sentTitle: "شكراً على تقييمك!",
+      sentSub: "فريق شاهي هيراجعه وبعدها هيظهر هنا.",
+      errors: {
+        rating: "اختاري عدد النجوم الأول.",
+        missing: "من فضلك املي كل الخانات المطلوبة.",
+        photo: "الصورة دي مش راضية تتفتح. جربي صورة تانية.",
+        orderNotFound:
+          "مش لاقيين طلب بالرقم والموبايل دول. راجعيهم من رسالة تأكيد الطلب.",
+        notInOrder: "الطلب ده مفيهوش الشنطة دي. افتحي صفحة الشنطة اللي اشتريتيها.",
+        notDelivered:
+          "تقدري تقيّمي الشنطة بعد ما الطلب يتسجل إنه اتوصّل. لو وصلك فعلاً، كلمينا.",
+        alreadyReviewed: "إنتي قيّمتي الشنطة دي من الطلب ده قبل كده. شكراً ليكي!",
+        failed: "حصلت مشكلة ومقدرناش نبعت التقييم. جربي تاني.",
+      },
+    },
     cart: {
       title: "سلة التسوق",
       empty: "سلة التسوق فارغة حالياً",
@@ -176,6 +222,29 @@ export const dict = {
         "فتحنا لك واتساب برسالة جاهزة فيها تفاصيل طلبك. اضغطي إرسال، وفريق شاهي هيرد عليكي قريباً لتأكيد الطلب. لو واتساب ما فتحش، استخدمي الزر ده.",
       invalidPhone: "من فضلك اكتبي رقم موبايل صحيح عليه واتساب، مثال: 01012345678",
     },
+    track: {
+      title: "تتبعي طلبك",
+      subtitle: "اكتبي رقم الطلب ورقم الموبايل اللي طلبتي بيه، وهنقولك طلبك وصل لفين.",
+      orderNumber: "رقم الطلب",
+      phone: "رقم الموبايل",
+      submit: "اعرفي حالة الطلب",
+      searching: "بندور على طلبك...",
+      placedOn: (date: string) => `تاريخ الطلب: ${date}`,
+      help: "محتاجة مساعدة؟ كلمينا على واتساب",
+      errors: {
+        invalid: "راجعي رقم الطلب ورقم الموبايل. رقم الطلب شكله كده: SHY-261230-A1B2",
+        not_found: "مش لاقيين طلب بالبيانات دي. راجعي رقم الطلب، واستخدمي نفس رقم الموبايل اللي طلبتي بيه.",
+        too_many: "محاولات كتير غلط. من فضلك جربي تاني بعدين.",
+        error: "حصلت مشكلة. من فضلك جربي تاني.",
+      },
+      steps: {
+        new: { title: "استلمنا طلبك", desc: "هنتواصل معاكي قريباً لتأكيد الطلب." },
+        confirmed: { title: "تم التأكيد", desc: "بنجهز طلبك للشحن." },
+        shipped: { title: "تم الشحن", desc: "طلبك في الطريق، والمندوب هيتواصل معاكي." },
+        delivered: { title: "تم التوصيل", desc: "نتمنى تكون شنطتك عجبتك!" },
+        cancelled: { title: "الطلب اتلغى", desc: "لو شايفة إن ده غلط، تواصلي معانا." },
+      },
+    },
     footer: {
       tagline: "شنط نسائية مختارة بذوق عصري ولمسة أنثوية مميزة.",
       quickLinks: "روابط سريعة",
@@ -191,6 +260,7 @@ export const dict = {
       home: "Home",
       shop: "Shop",
       story: "Our Story",
+      track: "Track Order",
       cart: "Bag",
       admin: "Admin",
     },
@@ -253,6 +323,44 @@ export const dict = {
       relatedTitle: "You May Also Love",
       imagePlaceholder: "Product Photo",
     },
+    reviews: {
+      title: "Customer Reviews",
+      empty: "No reviews yet. If you own this bag, be the first to share what you think.",
+      write: "Write a Review",
+      count: (n: number) => `${n} ${n === 1 ? "review" : "reviews"}`,
+      averageLabel: (avg: string) => `Average rating ${avg} out of 5`,
+      starsLabel: (n: number) => `${n} out of 5 stars`,
+      photoAlt: (name: string, n: number) => `Photo ${n} from ${name}`,
+      closePhoto: "Close photo",
+      verified: "Verified buyer",
+      yourRating: "Your rating",
+      comment: "What do you think of the bag?",
+      commentPh: "The material, the size, the color in real life...",
+      photos: (max: number) => `Photos of your bag (optional, up to ${max})`,
+      addPhotos: "Add photos",
+      removePhoto: "Remove photo",
+      name: "Name to show",
+      orderNumber: "Order number",
+      phone: "Mobile number you ordered with",
+      privacy:
+        "We only use your order and mobile number to check that you bought this bag. Nobody else sees them.",
+      submit: "Send Review",
+      submitting: "Sending...",
+      sentTitle: "Thank you for your review!",
+      sentSub: "The Shahy team will check it, then it will appear here.",
+      errors: {
+        rating: "Please choose a star rating first.",
+        missing: "Please fill in all the required fields.",
+        photo: "We couldn't open that photo. Please try another one.",
+        orderNotFound:
+          "We couldn't find an order with that number and mobile. Check them in your order confirmation message.",
+        notInOrder: "This bag isn't in that order. Open the page of the bag you bought.",
+        notDelivered:
+          "You can review the bag once your order is marked as delivered. If you already have it, message us.",
+        alreadyReviewed: "You already reviewed this bag from that order. Thank you!",
+        failed: "Something went wrong and your review wasn't sent. Please try again.",
+      },
+    },
     cart: {
       title: "Shopping Bag",
       empty: "Your shopping bag is empty",
@@ -312,6 +420,29 @@ export const dict = {
       whatsappStepSub:
         "We opened WhatsApp with your order details already written. Press send and the Shahy team will reply shortly to confirm. If WhatsApp didn't open, use this button.",
       invalidPhone: "Please enter a valid mobile number with WhatsApp, e.g. 01012345678",
+    },
+    track: {
+      title: "Track Your Order",
+      subtitle: "Enter your order number and the mobile number you ordered with to see where your order is.",
+      orderNumber: "Order Number",
+      phone: "Mobile Number",
+      submit: "Check Order Status",
+      searching: "Finding your order...",
+      placedOn: (date: string) => `Placed on ${date}`,
+      help: "Need help? Chat with us on WhatsApp",
+      errors: {
+        invalid: "Please check your order number and mobile number. Order numbers look like SHY-261230-A1B2.",
+        not_found: "We couldn't find an order with these details. Check the order number, and use the same mobile number you ordered with.",
+        too_many: "Too many incorrect tries. Please try again later.",
+        error: "Something went wrong. Please try again.",
+      },
+      steps: {
+        new: { title: "Order received", desc: "We'll contact you shortly to confirm it." },
+        confirmed: { title: "Confirmed", desc: "We're getting your order ready to ship." },
+        shipped: { title: "Shipped", desc: "Your order is on the way. The courier will contact you." },
+        delivered: { title: "Delivered", desc: "We hope you love your new bag!" },
+        cancelled: { title: "Order cancelled", desc: "If this looks wrong, please contact us." },
+      },
     },
     footer: {
       tagline: "Curated women's handbags with a refined, modern feminine touch.",

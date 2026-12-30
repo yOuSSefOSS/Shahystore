@@ -40,6 +40,8 @@ const CART_STORAGE_KEY = "shahy_cart_v1";
  * next page load in this tab discards it, even if emptying it wasn't saved in time.
  */
 export const LEFT_FOR_WHATSAPP_KEY = "shahy_left_for_whatsapp";
+/** The order just placed in this tab, so checkout and tracking can pick it up again. */
+export const LAST_ORDER_KEY = "shahy_last_order_v1";
 const LOCALE_STORAGE_KEY = "shahy_locale_v2";
 
 export function StoreProvider({

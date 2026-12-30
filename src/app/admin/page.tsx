@@ -5,6 +5,7 @@ import Link from "next/link";
 import {
   ArrowLeft,
   ArrowRight,
+  BarChart3,
   CheckCircle2,
   Database,
   Download,
@@ -14,6 +15,7 @@ import {
   Lock,
   LogOut,
   MessageCircle,
+  MessageSquareHeart,
   Package,
   Pencil,
   Plus,
@@ -40,11 +42,14 @@ import {
   OrderStatus,
   Product,
   ProductColor,
+  Review,
   StoreSettings,
 } from "@/lib/types";
 import { DEFAULT_EMPTY_SETTINGS } from "@/lib/store-defaults";
 import { ImageCropModal } from "@/components/admin/ImageCropModal";
+import { SalesSummary } from "@/components/admin/SalesSummary";
 import { OrderAlerts } from "@/components/admin/OrderAlerts";
+import { ReviewsManager } from "@/components/admin/ReviewsManager";
 import { ShippingManager } from "@/components/admin/ShippingManager";
 import { formatOrderLocation } from "@/lib/shipping";
 import {
@@ -52,7 +57,13 @@ import {
   isValidWhatsAppPhone,
 } from "@/lib/whatsapp";
 
-type AdminTab = "products" | "orders" | "shipping" | "settings";
+type AdminTab =
+  | "products"
+  | "orders"
+  | "sales"
+  | "reviews"
+  | "shipping"
+  | "settings";
 
 interface ProductFormState {
   id?: string;
@@ -143,6 +154,10 @@ export default function AdminPage() {
   const [activeTab, setActiveTab] = useState<AdminTab>("products");
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [reviewsFailed, setReviewsFailed] = useState(false);
+  const pendingReviews = reviews.filter((r) => r.status === "pending").length;
+  const [ordersLoaded, setOrdersLoaded] = useState(false);
   const [settingsForm, setSettingsForm] = useState<StoreSettings>(
     DEFAULT_EMPTY_SETTINGS
   );
@@ -192,11 +207,14 @@ export default function AdminPage() {
 
   const loadAllData = useCallback(async () => {
     setLoadingData(true);
+    setOrdersLoaded(false);
     try {
-      const [pRes, oRes, sRes] = await Promise.all([
+      const [pRes, oRes, sRes, rRes] = await Promise.all([
         fetch("/api/products", { cache: "no-store" }),
         fetch("/api/orders", { cache: "no-store" }),
         fetch("/api/settings", { cache: "no-store" }),
+        // Caught here so a reviews problem can't blank the bags and orders
+        fetch("/api/admin/reviews", { cache: "no-store" }).catch(() => null),
       ]);
       if (pRes.ok) {
         const d = await pRes.json();
@@ -205,10 +223,16 @@ export default function AdminPage() {
       if (oRes.ok) {
         const d = await oRes.json();
         setOrders(d.orders || []);
+        setOrdersLoaded(true);
       }
       if (sRes.ok) {
         const d = await sRes.json();
         if (d.settings) setSettingsForm(d.settings);
+      }
+      setReviewsFailed(!rRes?.ok);
+      if (rRes?.ok) {
+        const d = await rRes.json();
+        setReviews(d.reviews || []);
       }
     } finally {
       setLoadingData(false);
@@ -763,6 +787,22 @@ export default function AdminPage() {
                   : `Orders (${orders.length})`,
               },
               {
+                id: "sales" as AdminTab,
+                icon: BarChart3,
+                label: isAr ? "المبيعات" : "Sales",
+              },
+              {
+                id: "reviews" as AdminTab,
+                icon: MessageSquareHeart,
+                label:
+                  (isAr ? "التقييمات" : "Reviews") +
+                  (pendingReviews > 0
+                    ? isAr
+                      ? ` (${pendingReviews} جديد)`
+                      : ` (${pendingReviews} new)`
+                    : ""),
+              },
+              {
                 id: "shipping" as AdminTab,
                 icon: Truck,
                 label: isAr ? "الشحن" : "Shipping",
@@ -974,13 +1014,15 @@ export default function AdminPage() {
                 const messageLocale = order.locale || locale;
                 const whatsappUrl = buildAdminOrderWhatsAppUrl(
                   order,
-                  messageLocale
+                  messageLocale,
+                  window.location.origin
                 );
                 const nextStep = WHATSAPP_NEXT_STEP[order.status];
                 const nextStepUrl = nextStep
                   ? buildAdminOrderWhatsAppUrl(
                       { ...order, status: nextStep.status },
-                      messageLocale
+                      messageLocale,
+                      window.location.origin
                     )
                   : null;
                 return (
@@ -1175,7 +1217,20 @@ export default function AdminPage() {
           </div>
         )}
 
+        {/* ==================== SALES SUMMARY ==================== */}
+        {!loadingData && activeTab === "sales" && (
+          <SalesSummary orders={orders} loadFailed={!ordersLoaded} />
+        )}
+
         {/* ==================== SHIPPING ZONES ==================== */}
+        {!loadingData && activeTab === "reviews" && (
+          <ReviewsManager
+            reviews={reviews}
+            loadFailed={reviewsFailed}
+            onChange={setReviews}
+          />
+        )}
+
         {!loadingData && activeTab === "shipping" && <ShippingManager />}
 
         {/* ==================== TAB 3: STORE SETTINGS ==================== */}

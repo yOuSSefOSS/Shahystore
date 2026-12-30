@@ -18,14 +18,21 @@ import { useStore } from "./StoreProvider";
 import { dict, formatPrice, getCategoryLabel } from "@/lib/i18n";
 import { getCoverageText } from "@/lib/shipping";
 import { ProductCard } from "./ProductCard";
+import { ProductReviews } from "./reviews/ProductReviews";
+import { Stars } from "./reviews/Stars";
+import { getAverageRating, PublicReview } from "@/lib/reviews";
 import { normalizeWhatsAppPhone } from "@/lib/whatsapp";
 
 export function ProductDetailClient({
   product,
   related,
+  reviews,
+  reviewOrder,
 }: {
   product: Product;
   related: Product[];
+  reviews: PublicReview[];
+  reviewOrder: string;
 }) {
   const { locale, addToCart, settings, governorates } = useStore();
   const t = dict[locale];
@@ -186,6 +193,19 @@ export function ProductDetailClient({
               {title}
             </h1>
 
+            {reviews.length > 0 && (
+              <a
+                href="#reviews"
+                className="mt-2.5 inline-flex items-center gap-2 text-xs sm:text-sm text-[#6C6064] hover:text-[#EC0D68]"
+              >
+                <Stars
+                  rating={getAverageRating(reviews)}
+                  label={t.reviews.averageLabel(getAverageRating(reviews).toFixed(1))}
+                />
+                <span className="underline">{t.reviews.count(reviews.length)}</span>
+              </a>
+            )}
+
             <div className="mt-3 flex items-center gap-3">
               <span className="text-2xl font-bold text-[#EC0D68]">
                 {formatPrice(effectivePrice, locale)}
@@ -341,6 +361,12 @@ export function ProductDetailClient({
           </div>
         </div>
       </div>
+
+      <ProductReviews
+        productId={product.id}
+        reviews={reviews}
+        reviewOrder={reviewOrder}
+      />
 
       {/* Related Bags */}
       {related.length > 0 && (

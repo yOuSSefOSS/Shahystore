@@ -11,7 +11,7 @@ import {
   Smartphone,
   Upload,
 } from "lucide-react";
-import { LEFT_FOR_WHATSAPP_KEY, useStore } from "@/components/StoreProvider";
+import { LAST_ORDER_KEY, LEFT_FOR_WHATSAPP_KEY, useStore } from "@/components/StoreProvider";
 import { dict, formatPrice } from "@/lib/i18n";
 import {
   formatOrderLocation,
@@ -24,8 +24,6 @@ import {
   buildCustomerOrderWhatsAppUrl,
   isValidWhatsAppPhone,
 } from "@/lib/whatsapp";
-
-const LAST_ORDER_KEY = "shahy_last_order_v1";
 
 /** Keeps the finished order for this tab, so coming back from WhatsApp still shows it. */
 function rememberOrder(order: Order | null) {
@@ -291,6 +289,12 @@ export default function CheckoutPage() {
         </div>
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+          <Link
+            href="/track"
+            className="w-full sm:w-auto px-6 py-3 rounded-full border border-[#1A1617] text-[#1A1617] text-sm font-semibold hover:border-[#EC0D68] hover:text-[#EC0D68] transition-colors"
+          >
+            {t.track.title}
+          </Link>
           <Link
             href="/"
             onClick={() => rememberOrder(null)}
