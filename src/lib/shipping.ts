@@ -150,11 +150,15 @@ export function formatZoneLabel(zone: string, locale: Locale): string {
 
 /** Storefront wording that follows whichever zones are switched on. */
 export function getCoverageText(governorates: Governorate[], locale: Locale): string {
-  const coversAllEgypt = governorates.some(
-    (g) => g.active && (g.zone === "Upper Egypt" || g.zone === "Sinai & Red Sea")
-  );
-  if (coversAllEgypt) {
+  const active = governorates.filter((g) => g.active);
+  if (active.length === 0) {
+    return locale === "ar" ? "التوصيل متوقف حالياً" : "Delivery currently unavailable";
+  }
+  if (active.length === DEFAULT_GOVERNORATES.length) {
     return locale === "ar" ? "توصيل لكل محافظات مصر" : "Delivery across Egypt";
+  }
+  if (active.some((g) => g.zone === "Upper Egypt" || g.zone === "Sinai & Red Sea")) {
+    return locale === "ar" ? "توصيل لمحافظات مختارة" : "Delivery to selected governorates";
   }
   return locale === "ar" ? "توصيل لمحافظات شمال مصر" : "Delivery across North Egypt";
 }

@@ -19,6 +19,14 @@ const MAX_QTY_PER_ITEM = 10;
 const SAFE_RECEIPT_URL =
   /^(\/api\/media\?pathname=receipts(%2F|\/)[a-zA-Z0-9._-]+|\/uploads\/receipts\/[a-zA-Z0-9._-]+)$/;
 
+/** Trims and caps text without leaving half of an emoji, which breaks WhatsApp links. */
+function cleanText(value: unknown, maxLength: number): string {
+  return String(value || "")
+    .trim()
+    .slice(0, maxLength)
+    .replace(/\p{Surrogate}/gu, "");
+}
+
 export async function GET() {
   if (!(await isAdminAuthenticated())) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
@@ -37,12 +45,12 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const customer_name = String(body.customer_name || "").trim().slice(0, 120);
-    const customer_phone = String(body.customer_phone || "").trim().slice(0, 30);
+    const customer_name = cleanText(body.customer_name, 120);
+    const customer_phone = cleanText(body.customer_phone, 30);
     const governorate_code = String(body.governorate_code || "").trim().toUpperCase();
-    const city = String(body.city || "").trim().slice(0, 120);
-    const address = String(body.address || "").trim().slice(0, 500);
-    const notes = String(body.notes || "").trim().slice(0, 500);
+    const city = cleanText(body.city, 120);
+    const address = cleanText(body.address, 500);
+    const notes = cleanText(body.notes, 500);
     const payment_method: PaymentMethod =
       body.payment_method === "instapay" ? "instapay" : "cod";
     const locale: Locale = body.locale === "ar" ? "ar" : "en";
@@ -175,7 +183,7 @@ export async function POST(req: NextRequest) {
       payment_method,
       instapay_reference:
         payment_method === "instapay"
-          ? String(body.instapay_reference || "").trim().slice(0, 120)
+          ? cleanText(body.instapay_reference, 120)
           : "",
       instapay_receipt_url: safeReceiptUrl,
       items: verifiedItems,
